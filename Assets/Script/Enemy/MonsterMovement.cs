@@ -1,42 +1,40 @@
 using UnityEngine;
 
+[RequireComponent(typeof(Rigidbody2D))]
 public class MonsterMovement : MonoBehaviour
 {
     public float speed = 0.8f;
     public float range = 3f;
-    public float detectionRadius = 5f; // Radius for detecting the player
+    public float detectionRadius = 5f;
+    [SerializeField] private float stopDistance = 0.5f;
 
-    private float startingX;
-    private int dir = 1;
-
-    // Scale information
-    private Vector3 originalScale;
-    private Vector3 flippedScale;
-
-    private Transform playerTransform;
-    private bool isChasing;
-
-    // Animator
-    private Animator animator;
     private static readonly int Speed = Animator.StringToHash("Speed");
 
-    private void Start()
+    private Animator animator;
+    private Rigidbody2D rigidbody2D;
+    private Transform player;
+    private Vector2 patrolCenter;
+    private int patrolDirection = 1;
+
+    private void Awake()
     {
-        startingX = transform.position.x;
-        originalScale = transform.localScale;
-        flippedScale = new Vector3(-originalScale.x, originalScale.y, originalScale.z);
+        // Ranged enemies use AIBase. This component remains for simple patrol enemies.
+        if (GetComponent<AIBase>() != null)
+        {
+            enabled = false;
+            return;
+        }
 
-        // Get Animator component from GameObject
         animator = GetComponent<Animator>();
-
-        isChasing = false;
+        rigidbody2D = GetComponent<Rigidbody2D>();
+        patrolCenter = rigidbody2D.position;
     }
 
     private void FixedUpdate()
     {
-        DetectPlayer();
+        FindPlayerIfNeeded();
 
-        if (isChasing && playerTransform != null)
+        if (player != null && ((Vector2)player.position - rigidbody2D.position).sqrMagnitude <= detectionRadius * detectionRadius)
         {
             ChasePlayer();
         }
@@ -46,75 +44,81 @@ public class MonsterMovement : MonoBehaviour
         }
     }
 
-    private void DetectPlayer()
+    private void FindPlayerIfNeeded()
     {
-        Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, detectionRadius);
-
-        foreach (var hit in hits)
+        if (player == null)
         {
-            if (hit.CompareTag("Player"))
-            {
-                playerTransform = hit.transform;
-                isChasing = true;
-                return;
-            }
+            GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+            player = playerObject != null ? playerObject.transform : null;
         }
-
-        // If no player found within detection radius, stop chasing
-        playerTransform = null;
-        isChasing = false;
     }
 
     private void ChasePlayer()
     {
-        if (playerTransform == null) return;
+        float deltaX = player.position.x - transform.position.x;
 
-        if (transform.position.x > playerTransform.position.x)
+        if (Mathf.Abs(deltaX) <= stopDistance)
         {
-            Flip(1);
-            transform.position += Vector3.left * speed * Time.deltaTime;
-        }
-        else if (transform.position.x < playerTransform.position.x)
-        {
-            Flip(-1);
-            transform.position += Vector3.right * speed * Time.deltaTime;
+            StopMoving();
+            return;
         }
 
-        // Play chase animation
-        animator.SetFloat(Speed, 1f);
+        Move(Mathf.Sign(deltaX));
     }
 
     private void Patrol()
     {
-        animator.SetFloat(Speed, 0f);
-
-        transform.Translate(Vector2.left * speed * Time.deltaTime * dir);
-
-        if (transform.position.x < startingX - range)
+        if (speed <= 0f || range <= 0f)
         {
-            ChangeDirection(-1);
+            StopMoving();
+            return;
         }
-        else if (transform.position.x > startingX + range)
+
+        if (rigidbody2D.position.x <= patrolCenter.x - range)
         {
-            ChangeDirection(1);
+            patrolDirection = 1;
         }
+        else if (rigidbody2D.position.x >= patrolCenter.x + range)
+        {
+            patrolDirection = -1;
+        }
+
+        Move(patrolDirection);
     }
 
-    private void ChangeDirection(int newDir)
+    private void Move(float direction)
     {
-        dir = newDir;
-        Flip(newDir);
+        rigidbody2D.velocity = new Vector2(direction * speed, rigidbody2D.velocity.y);
+        Face(direction);
+        SetAnimationSpeed(speed);
     }
 
-    private void Flip(int flipValue)
+    private void StopMoving()
     {
-        transform.localScale = flipValue == 1 ? originalScale : flippedScale;
+        rigidbody2D.velocity = new Vector2(0f, rigidbody2D.velocity.y);
+        SetAnimationSpeed(0f);
+    }
+
+    private void Face(float direction)
+    {
+        Vector3 scale = transform.localScale;
+        scale.x = Mathf.Abs(scale.x) * (direction < 0f ? -1f : 1f);
+        transform.localScale = scale;
+    }
+
+    private void SetAnimationSpeed(float value)
+    {
+        if (animator != null)
+        {
+            animator.SetFloat(Speed, value);
+        }
     }
 
     private void OnDrawGizmosSelected()
     {
-        // Draw the detection radius in the Scene view for debugging
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(transform.position, detectionRadius);
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, range);
     }
 }

@@ -1,41 +1,36 @@
-﻿using System.Collections;
 using UnityEngine;
 
 namespace Script.Enemy
 {
     public class BulletController : MonoBehaviour
     {
-        public float bulletSpeed = 5f; // ความเร็วของกระสุน
-        public float destroyDelay = 3f; // ระยะเวลาก่อนที่กระสุนจะถูกทำลาย
+        public float bulletSpeed = 5f;
+        public float destroyDelay = 3f;
 
-        private Rigidbody2D rb;
-        private Transform player;
-
-        void Start()
+        private void Start()
         {
-            rb = GetComponent<Rigidbody2D>();
-            player = GameObject.FindGameObjectWithTag("Player").transform;
+            Rigidbody2D rigidbody2D = GetComponent<Rigidbody2D>();
+            GameObject player = GameObject.FindGameObjectWithTag("Player");
 
-            // คำนวณทิศทางของกระสุนจากตำแหน่งปัจจุบันไปยังตำแหน่งของ player
-            Vector2 direction = (player.position - transform.position).normalized;
-            rb.velocity = direction * bulletSpeed;
-
-            StartCoroutine(DestroyBulletAfterDelay());
-        }
-
-        private void OnCollisionEnter2D(Collision2D col)
-        {
-            if (col.gameObject.CompareTag("Player"))
+            if (rigidbody2D != null)
             {
-                Destroy(gameObject);
+                Vector2 direction = player != null
+                    ? ((Vector2)player.transform.position - (Vector2)transform.position).normalized
+                    : (Vector2)transform.right;
+                rigidbody2D.velocity = direction * bulletSpeed;
             }
+
+            Destroy(gameObject, destroyDelay);
         }
 
-        IEnumerator DestroyBulletAfterDelay()
+        private void OnCollisionEnter2D(Collision2D collision)
         {
-            yield return new WaitForSeconds(destroyDelay); // รอเวลาที่กำหนด
+            Destroy(gameObject);
+        }
 
-            Destroy(gameObject); // ทำลาย GameObject ของกระสุน
+        private void OnTriggerEnter2D(Collider2D other)
+        {
+            Destroy(gameObject);
         }
     }
 }

@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.UI;
-using Script.Player;
 
 namespace Script.Enemy
 {
@@ -8,60 +7,63 @@ namespace Script.Enemy
     {
         public float health;
         public float maxhealth;
-
         public GameObject healthBar;
         public Slider healthBarSlider;
 
-        private int expAmount = 100;
+        [SerializeField] private int expAmount = 100;
+        private bool isDead;
 
-        void Start()
+        private void Start()
         {
             health = maxhealth;
+            UpdateHealthBar();
         }
 
         public void DealDamage(float damage)
         {
-            healthBar.SetActive(true);
-            health = health - damage;
-            CheckDeath();
-            healthBarSlider.value = CalculateHealthPercentage();
+            if (isDead || damage <= 0f)
+            {
+                return;
+            }
+
+            if (healthBar != null)
+            {
+                healthBar.SetActive(true);
+            }
+
+            health = Mathf.Max(0f, health - damage);
+            UpdateHealthBar();
+
+            if (health <= 0f)
+            {
+                Die();
+            }
         }
 
         public void HealCharacter(float heal)
         {
-            health += heal;
-            CheckOverheal();
-            healthBarSlider.value = CalculateHealthPercentage();
-        }
-
-        private void CheckOverheal()
-        {
-            if (health > maxhealth)
+            if (isDead || heal <= 0f)
             {
-                health = maxhealth;
+                return;
             }
+
+            health = Mathf.Min(maxhealth, health + heal);
+            UpdateHealthBar();
         }
 
-        private void CheckDeath()
+        private void Die()
         {
-            if (health <= 0)
+            isDead = true;
+            ExperienceManager.Instance?.AddExperience(expAmount);
+            Destroy(gameObject);
+        }
+
+        private void UpdateHealthBar()
+        {
+            if (healthBarSlider != null)
             {
-                // ตรวจสอบว่า player ยังมีชีวิต
-                PlayerHealth playerHealth = PlayerHealth.instance;
-                if (playerHealth != null)
-                {
-                    // เพิ่มประสบการณ์ให้ player เมื่อ enemy ตาย
-                    ExperienceManager.Instance.AddExperience(expAmount);
-
-                    // ทำลาย enemy
-                    Destroy(gameObject);
-                }
+                healthBarSlider.value = maxhealth > 0f ? health / maxhealth : 0f;
             }
-        }
-
-        private float CalculateHealthPercentage()
-        {
-            return (health / maxhealth);
         }
     }
 }

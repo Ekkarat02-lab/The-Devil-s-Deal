@@ -5,79 +5,131 @@ namespace Script.Player
 {
     public class PlayerMovement : MonoBehaviour
     {
+        [Header("References")]
         public CharacterController2D controller;
-        public float runSpeed = 40f;
         public Animator animator;
+        [SerializeField] private Animator smokeAnimator;
 
-        private float horizontalMove = 0f;
-        private bool jump = false;
-        private bool crouch = false;
+        [Header("Movement")]
+        public float runSpeed = 15f;
+        [SerializeField] private float inputDeadZone = 0.1f;
 
-        private void Start()
+        private const string GroundedParameter = "Grounded";
+        private const string SpeedParameter = "Speed";
+        private const string JumpParameter = "jump";
+        private const string SmokeTrigger = "Smoke";
+        private const string JumpState = "Base Layer.player_jump_part1";
+
+        private float horizontalInput;
+        private bool jumpAnimationRequested;
+        private bool jumpedSinceLastLanding;
+
+        private void Awake()
         {
-            animator = GetComponent<Animator>();
+            if (controller == null)
+            {
+                controller = GetComponent<CharacterController2D>();
+            }
+
+            if (animator == null)
+            {
+                animator = GetComponent<Animator>();
+            }
+
+            if (smokeAnimator == null)
+            {
+                Transform smokeTransform = transform.Find("Smoke");
+                smokeAnimator = smokeTransform != null ? smokeTransform.GetComponent<Animator>() : null;
+            }
+        }
+
+        private void OnEnable()
+        {
+            if (controller == null)
+            {
+                return;
+            }
+
+            controller.Jumped += HandleJumped;
+            controller.Landed += HandleLanded;
+        }
+
+        private void OnDisable()
+        {
+            if (controller == null)
+            {
+                return;
+            }
+
+            controller.Jumped -= HandleJumped;
+            controller.Landed -= HandleLanded;
+            controller.SetWalkingSound(false);
         }
 
         private void Update()
         {
-            HandleMovementInput();
-            HandleJumpInput();
+            horizontalInput = Input.GetAxisRaw("Horizontal");
+
+            if (Input.GetButtonDown("Jump"))
+            {
+                controller.TryJump();
+            }
+
             UpdateAnimator();
+            UpdateFacingDirection();
         }
 
         private void FixedUpdate()
         {
-            controller.Move(horizontalMove * Time.fixedDeltaTime, crouch, jump);
-            jump = false;
+            controller.Move(horizontalInput * runSpeed, false);
+            jumpAnimationRequested = false;
         }
 
-        private void HandleMovementInput()
+        private void HandleJumped(bool isDoubleJump)
         {
-            horizontalMove = Input.GetAxis("Horizontal") * runSpeed;
+            jumpedSinceLastLanding = true;
+            jumpAnimationRequested = true;
 
-            if (Input.GetAxis("Horizontal") < -0.1f)
+            if (isDoubleJump && animator != null)
             {
-                MoveLeft();
-            }
-            else if (Input.GetAxis("Horizontal") > 0.1f)
-            {
-                MoveRight();
+                animator.Play(JumpState, 0, 0f);
             }
         }
 
-        private void HandleJumpInput()
+        private void HandleLanded()
         {
-            if (Input.GetButtonDown("Jump"))
+            if (jumpedSinceLastLanding && smokeAnimator != null)
             {
-                jump = true;
+                smokeAnimator.SetTrigger(SmokeTrigger);
             }
+
+            jumpedSinceLastLanding = false;
         }
 
         private void UpdateAnimator()
         {
-            animator.SetBool("Grounded", true);
-            animator.SetFloat("Speed", Mathf.Abs(horizontalMove));
+            if (animator == null)
+            {
+                return;
+            }
 
-            if (jump)
-            {
-                animator.SetBool("jump", true);
-            }
-            else
-            {
-                animator.SetBool("jump", false);
-            }
+            bool isMoving = Mathf.Abs(horizontalInput) > inputDeadZone;
+            animator.SetBool(GroundedParameter, controller.IsGrounded());
+            animator.SetFloat(SpeedParameter, Mathf.Abs(horizontalInput) * runSpeed);
+            animator.SetBool(JumpParameter, jumpAnimationRequested);
+            controller.SetWalkingSound(isMoving && controller.IsGrounded());
         }
 
-        private void MoveLeft()
+        private void UpdateFacingDirection()
         {
-            transform.Translate(Vector2.right * runSpeed * Time.deltaTime);
-            transform.eulerAngles = new Vector2(0, 180);
-        }
-
-        private void MoveRight()
-        {
-            transform.Translate(Vector2.right * runSpeed * Time.deltaTime);
-            transform.eulerAngles = new Vector2(0, 0);
+            if (horizontalInput < -inputDeadZone)
+            {
+                transform.eulerAngles = new Vector3(0f, 180f, 0f);
+            }
+            else if (horizontalInput > inputDeadZone)
+            {
+                transform.eulerAngles = Vector3.zero;
+            }
         }
     }
 }

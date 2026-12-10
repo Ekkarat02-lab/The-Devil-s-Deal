@@ -151357,6 +151357,10 @@ PrefabInstance:
       value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 4229632262132973568, guid: db6b6cdebb532c54b81c946dbf73609a, type: 3}
+      propertyPath: eventOnAnimation.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 4229632262132973568, guid: db6b6cdebb532c54b81c946dbf73609a, type: 3}
       propertyPath: eventOnAnimation.m_PersistentCalls.m_Calls.Array.data[1].m_Target
       value: 
       objectReference: {fileID: 845969788}
@@ -151417,8 +151421,12 @@ PrefabInstance:
       value: 950
       objectReference: {fileID: 0}
     - target: {fileID: 6510140769434174764, guid: db6b6cdebb532c54b81c946dbf73609a, type: 3}
+      propertyPath: airControl
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6510140769434174764, guid: db6b6cdebb532c54b81c946dbf73609a, type: 3}
       propertyPath: whatIsGround.m_Bits
-      value: 2551
+      value: 3575
       objectReference: {fileID: 0}
     - target: {fileID: 6632873045222746925, guid: db6b6cdebb532c54b81c946dbf73609a, type: 3}
       propertyPath: m_Mass

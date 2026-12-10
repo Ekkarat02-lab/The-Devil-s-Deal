@@ -7,16 +7,29 @@ namespace Script.Enemy
     {
         [SerializeField] private Slider slider;
         [SerializeField] private new Camera camera;
-    
+
+        private void Awake()
+        {
+            if (camera == null)
+            {
+                camera = Camera.main;
+            }
+        }
+
         public void UpdateHealthBar(float currentValue, float maxValue)
         {
-            slider.value = currentValue / maxValue;
+            if (slider != null)
+            {
+                slider.value = maxValue > 0f ? currentValue / maxValue : 0f;
+            }
         }
-        // Update is called once per frame
-        void Update()
+
+        private void LateUpdate()
         {
-            transform.rotation = camera.transform.rotation;
-        
+            if (camera != null)
+            {
+                transform.rotation = camera.transform.rotation;
+            }
         }
     }
 }

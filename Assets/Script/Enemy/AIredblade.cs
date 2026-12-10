@@ -1,20 +1,16 @@
-using System.Collections;
 using UnityEngine;
 
 public class AIredblade : AIBase
 {
-    protected override IEnumerator ShootWithDelay()
+    protected override void SpawnProjectile()
     {
-        canShoot = false;
+        if (bulletPrefab == null || player == null)
+        {
+            return;
+        }
 
-        Vector2 directionToPlayer = (player.position - transform.position).normalized;
-        float angle = Mathf.Atan2(directionToPlayer.y, directionToPlayer.x) * Mathf.Rad2Deg;
-
-        GameObject bullet = Instantiate(bulletPrefab, transform.position, Quaternion.Euler(0, 0, angle));
-        bullet.transform.right = transform.right;
-
-        yield return new WaitForSeconds(shootInterval);
-
-        canShoot = true;
+        Vector2 direction = ((Vector2)player.position - (Vector2)transform.position).normalized;
+        float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+        Instantiate(bulletPrefab, transform.position, Quaternion.Euler(0f, 0f, angle));
     }
 }
