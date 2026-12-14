@@ -203,6 +203,7 @@ MonoBehaviour:
   maxhealth: 50
   healthBar: {fileID: 4482338799081693578}
   healthBarSlider: {fileID: 7911106490622685567}
+  dropPrefab: {fileID: 479255744794144378, guid: 4ac25770877abae48a0b67ec239ce91a, type: 3}
 --- !u!114 &3058749455200776779
 MonoBehaviour:
   m_ObjectHideFlags: 0

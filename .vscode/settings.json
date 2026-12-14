@@ -56,5 +56,5 @@
         "temp/": true,
         "Temp/": true
     },
-    "dotnet.defaultSolution": "The-Devil-s-Deal.sln"
+    "dotnet.defaultSolution": "The-Devil-s-Deal.slnx"
 }

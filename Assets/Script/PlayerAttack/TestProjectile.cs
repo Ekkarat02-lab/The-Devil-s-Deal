@@ -6,17 +6,25 @@ namespace Script.PlayerAttack
     public class TestProjectile : MonoBehaviour
     {
         public float damage;
-        
+        private bool hasHit;
+
         private void OnTriggerEnter2D(Collider2D collision)
         {
-            if (collision.name != "Player")
+            // InParent: hits on child colliders (Devil "hitBox", redblade "Damge") must reach the root's health.
+            EnemyRecieveDamage enemy = collision.GetComponentInParent<EnemyRecieveDamage>();
+
+            // Only an enemy uses up the slash: touching the ground, a checkpoint or a potion first used to
+            // destroy it without dealing any damage.
+            // Destroy is deferred: hitting body + hitBox in the same step used to deal damage twice.
+            if (hasHit || enemy == null)
             {
-                if (collision.GetComponent<EnemyRecieveDamage>() != null)
-                {
-                    collision.GetComponent<EnemyRecieveDamage>().DealDamage(damage);
-                }
-                Destroy(gameObject);
+                return;
             }
+
+            hasHit = true;
+            enemy.DealDamage(damage);
+            Script.player.CameraFollow.Shake(0.1f, 0.08f);
+            Destroy(gameObject);
         }
     }
 }

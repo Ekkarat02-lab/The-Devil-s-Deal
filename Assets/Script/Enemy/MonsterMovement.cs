@@ -7,11 +7,14 @@ public class MonsterMovement : MonoBehaviour
     public float range = 3f;
     public float detectionRadius = 5f;
     [SerializeField] private float stopDistance = 0.5f;
+    [Tooltip("Layers the enemy can stand on; it turns back where these end")]
+    [SerializeField] private LayerMask groundLayers = LedgeCheck.DefaultGround;
 
     private static readonly int Speed = Animator.StringToHash("Speed");
 
     private Animator animator;
     private Rigidbody2D rigidbody2D;
+    private Collider2D body;
     private Transform player;
     private Vector2 patrolCenter;
     private int patrolDirection = 1;
@@ -27,7 +30,17 @@ public class MonsterMovement : MonoBehaviour
 
         animator = GetComponent<Animator>();
         rigidbody2D = GetComponent<Rigidbody2D>();
+        body = GetComponent<Collider2D>();
         patrolCenter = rigidbody2D.position;
+    }
+
+    private void Start()
+    {
+        // BlackSlug's controller has no "Speed" param: SetFloat would log a warning every physics step.
+        if (animator != null && !System.Array.Exists(animator.parameters, p => p.nameHash == Speed))
+        {
+            animator = null;
+        }
     }
 
     private void FixedUpdate()
@@ -63,6 +76,14 @@ public class MonsterMovement : MonoBehaviour
             return;
         }
 
+        // Player is past the edge: wait at the ledge, facing them, instead of jumping off after them.
+        if (LedgeCheck.AtLedge(body, deltaX, groundLayers))
+        {
+            StopMoving();
+            Face(deltaX);
+            return;
+        }
+
         Move(Mathf.Sign(deltaX));
     }
 
@@ -83,19 +104,24 @@ public class MonsterMovement : MonoBehaviour
             patrolDirection = -1;
         }
 
+        if (LedgeCheck.AtLedge(body, patrolDirection, groundLayers))
+        {
+            patrolDirection = -patrolDirection;
+        }
+
         Move(patrolDirection);
     }
 
     private void Move(float direction)
     {
-        rigidbody2D.velocity = new Vector2(direction * speed, rigidbody2D.velocity.y);
+        rigidbody2D.linearVelocity = new Vector2(direction * speed, rigidbody2D.linearVelocity.y);
         Face(direction);
         SetAnimationSpeed(speed);
     }
 
     private void StopMoving()
     {
-        rigidbody2D.velocity = new Vector2(0f, rigidbody2D.velocity.y);
+        rigidbody2D.linearVelocity = new Vector2(0f, rigidbody2D.linearVelocity.y);
         SetAnimationSpeed(0f);
     }
 

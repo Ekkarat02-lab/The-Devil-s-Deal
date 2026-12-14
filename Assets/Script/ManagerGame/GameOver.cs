@@ -1,5 +1,8 @@
+using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace Script.ManagerGame
 {
@@ -7,13 +10,64 @@ namespace Script.ManagerGame
     {
         public GameObject gameOverUI;
 
+        [Tooltip("Horizontal distance between the Checkpoint buttons")]
+        [SerializeField] private float checkpointButtonSpacing = 170f;
+
+        private GameObject checkpointTemplate;
+
+        private void Awake()
+        {
+            // The "checkpoint" button in the GameOver UI prefab is a template, copied once per reached checkpoint.
+            Transform template = gameOverUI != null ? gameOverUI.transform.Find("checkpoint") : null;
+            if (template != null)
+            {
+                checkpointTemplate = template.gameObject;
+                checkpointTemplate.SetActive(false);
+            }
+        }
+
         public void gameOver()
         {
             gameOverUI.SetActive(true);
+            CreateCheckpointButtons();
         }
 
+        // One button per reached checkpoint, in a row centred where the template sits.
+        private void CreateCheckpointButtons()
+        {
+            if (checkpointTemplate == null)
+            {
+                return;
+            }
+
+            List<int> numbers = new List<int>(Checkpoint.Reached);
+            Vector2 rowCentre = ((RectTransform)checkpointTemplate.transform).anchoredPosition;
+
+            for (int i = 0; i < numbers.Count; i++)
+            {
+                int checkpointNumber = numbers[i];
+                GameObject button = Instantiate(checkpointTemplate, checkpointTemplate.transform.parent);
+                button.name = "checkpoint " + checkpointNumber;
+                button.SetActive(true);
+
+                float x = (i - (numbers.Count - 1) / 2f) * checkpointButtonSpacing;
+                ((RectTransform)button.transform).anchoredPosition = rowCentre + new Vector2(x, 0f);
+                button.GetComponentInChildren<TMP_Text>().text = "Checkpoint " + checkpointNumber;
+                button.GetComponent<Button>().onClick.AddListener(() => RestartFromCheckpoint(checkpointNumber));
+            }
+        }
+
+        // "Restart" button: back to the start of the level, forgetting all checkpoints.
         public void Restart()
         {
+            Checkpoint.Clear();
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        // "Checkpoint N" buttons: reload the level; PlayerMovement then places the player at that checkpoint.
+        public void RestartFromCheckpoint(int checkpointNumber)
+        {
+            Checkpoint.Select(checkpointNumber);
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 

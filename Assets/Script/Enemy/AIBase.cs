@@ -11,6 +11,8 @@ public abstract class AIBase : MonoBehaviour
     [Header("Movement")]
     public float moveSpeed = 3f;
     [SerializeField] private float patrolRange = 3f;
+    [Tooltip("Layers the enemy can stand on; it turns back where these end")]
+    [SerializeField] private LayerMask groundLayers = LedgeCheck.DefaultGround;
 
     [Header("Attack")]
     public GameObject bulletPrefab;
@@ -25,6 +27,7 @@ public abstract class AIBase : MonoBehaviour
 
     private Animator animator;
     private Rigidbody2D rigidbody2D;
+    private Collider2D body;
     private Vector2 patrolCenter;
     private int patrolDirection = 1;
     private bool isAttacking;
@@ -34,7 +37,17 @@ public abstract class AIBase : MonoBehaviour
     {
         animator = GetComponent<Animator>();
         rigidbody2D = GetComponent<Rigidbody2D>();
+        body = GetComponent<Collider2D>();
         patrolCenter = rigidbody2D.position;
+    }
+
+    protected virtual void Start()
+    {
+        // No controller / no params (Devil's controller asset is missing) = warning spam every physics step.
+        if (animator != null && !System.Array.Exists(animator.parameters, p => p.name == speedAnimationParameter))
+        {
+            animator = null;
+        }
     }
 
     protected virtual void FixedUpdate()
@@ -47,9 +60,11 @@ public abstract class AIBase : MonoBehaviour
             return;
         }
 
-        float distanceToPlayer = Mathf.Sqrt(SqrDistanceToPlayer());
-
-        if (distanceToPlayer > stopDistance)
+        // Horizontal check: full distance made the enemy jitter under a player standing above it.
+        // moveSpeed 0 = stationary shooter (Devil): it attacks anywhere inside detectionRadius.
+        // Player past a ledge: hold the edge and attack from there instead of walking off.
+        float deltaX = player.position.x - rigidbody2D.position.x;
+        if (moveSpeed > 0f && Mathf.Abs(deltaX) > stopDistance && !LedgeCheck.AtLedge(body, deltaX, groundLayers))
         {
             MoveTowards(player.position);
             return;
@@ -109,27 +124,32 @@ public abstract class AIBase : MonoBehaviour
             patrolDirection = -1;
         }
 
+        if (LedgeCheck.AtLedge(body, patrolDirection, groundLayers))
+        {
+            patrolDirection = -patrolDirection;
+        }
+
         MoveHorizontally(patrolDirection);
     }
 
     private void MoveTowards(Vector2 target)
     {
         float directionX = Mathf.Sign(target.x - rigidbody2D.position.x);
-        rigidbody2D.velocity = new Vector2(directionX * moveSpeed, rigidbody2D.velocity.y);
+        rigidbody2D.linearVelocity = new Vector2(directionX * moveSpeed, rigidbody2D.linearVelocity.y);
         Face(directionX);
         SetAnimation(moveSpeed, false);
     }
 
     private void MoveHorizontally(int direction)
     {
-        rigidbody2D.velocity = new Vector2(direction * moveSpeed, rigidbody2D.velocity.y);
+        rigidbody2D.linearVelocity = new Vector2(direction * moveSpeed, rigidbody2D.linearVelocity.y);
         Face(direction);
         SetAnimation(moveSpeed, false);
     }
 
     private void StopMoving()
     {
-        rigidbody2D.velocity = new Vector2(0f, rigidbody2D.velocity.y);
+        rigidbody2D.linearVelocity = new Vector2(0f, rigidbody2D.linearVelocity.y);
         SetAnimation(0f, isAttacking);
     }
 
@@ -152,7 +172,7 @@ public abstract class AIBase : MonoBehaviour
 
         yield return new WaitForSeconds(attackWindup);
 
-        if (player != null && SqrDistanceToPlayer() <= stopDistance * stopDistance)
+        if (player != null && SqrDistanceToPlayer() <= detectionRadius * detectionRadius)
         {
             SpawnProjectile();
         }

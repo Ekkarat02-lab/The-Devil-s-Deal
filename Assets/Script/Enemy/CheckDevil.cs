@@ -6,14 +6,16 @@ namespace Script.Enemy
     {
         public EmeyWinner displayWinner;
 
-        private void OnTriggerEnter2D(Collider2D other)
+        // Stay, not Enter: a player already standing in the zone when the last enemy dies still wins.
+        private void OnTriggerStay2D(Collider2D other)
         {
             if (!other.CompareTag("Player"))
             {
                 return;
             }
 
-            if (GameObject.FindGameObjectWithTag("Enemy") == null && displayWinner != null)
+            // Bullets are tagged "Enemy" too, so a tag check never passed while one was in flight.
+            if (FindAnyObjectByType<EnemyRecieveDamage>() == null && displayWinner != null)
             {
                 displayWinner.DisplayWinner("Winner");
             }

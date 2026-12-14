@@ -16,19 +16,8 @@ namespace Script.Level_System
         {
             EnsureExperienceManagerInstance();
 
-            if (levelText == null || experienceText == null)
-            {
-                Debug.LogError("Please assign the 'levelText' and 'experienceText' references in the inspector.");
-                return;
-            }
+            SyncProgress();
 
-            currentExperience = 0;
-            UpdateUI();
-
-            if (ExperienceManager.Instance != null)
-            {
-                ExperienceManager.Instance.OnExperienceChange += HandleExperienceChange;
-            }
         }
 
         private void OnEnable()
@@ -51,13 +40,17 @@ namespace Script.Level_System
 
         private void HandleExperienceChange(int newExperience)
         {
-            currentExperience += newExperience;
+            SyncProgress();
+        }
 
-            if (currentExperience >= maxExperience)
-            {
-                LevelUp();
-            }
-
+        private void SyncProgress()
+        {
+            if (ExperienceManager.Instance == null) return;
+            int targetLevel = ExperienceManager.Instance.Level;
+            currentLevel = Mathf.Max(1, currentLevel);
+            while (currentLevel < targetLevel) LevelUp();
+            currentExperience = ExperienceManager.Instance.Experience;
+            maxExperience = ExperienceManager.Instance.ExperienceRequired;
             UpdateUI();
         }
 
@@ -71,10 +64,10 @@ namespace Script.Level_System
             maxHealth += 10;
             currentHealth = maxHealth;
 
-            currentExperience = 0;
-            maxExperience += 100;
-
-            PlayerHealth.instance.LevelUp();
+            if (PlayerHealth.instance != null)
+            {
+                PlayerHealth.instance.LevelUp();
+            }
 
             var attackScript = GetComponent<Attack>();
             if (attackScript != null)
