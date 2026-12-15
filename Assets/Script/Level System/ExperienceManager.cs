@@ -48,12 +48,18 @@ public class ExperienceManager : MonoBehaviour
             ExperienceRequired = 100;
             GameWon = false;
             Script.ManagerGame.Inventory.Reset();
+            savedLevelIndex = 0;
         }
-        else if (scene.buildIndex > 0)
+        // Only on entering a level: reloads of the same one (checkpoint respawn, Restart) keep the save as
+        // the stats the level was entered with, which Restart and Continue go back to.
+        else if (scene.buildIndex > 0 && scene.buildIndex != savedLevelIndex)
         {
             SaveGame(scene.buildIndex);
+            savedLevelIndex = scene.buildIndex;
         }
     }
+
+    private int savedLevelIndex = -1;
 
     // Save = the level just entered plus the stats the player entered it with; Continue on the Main Menu restores it.
     private const string SaveSceneKey = "save.scene";
@@ -86,10 +92,7 @@ public class ExperienceManager : MonoBehaviour
             new GameObject("ExperienceManager").AddComponent<ExperienceManager>();
         }
 
-        Instance.Level = PlayerPrefs.GetInt(SaveLevelKey, 1);
-        Instance.Experience = PlayerPrefs.GetInt(SaveExperienceKey, 0);
-        Instance.ExperienceRequired = PlayerPrefs.GetInt(SaveRequiredKey, 100);
-        Script.ManagerGame.Inventory.Load();
+        LoadSavedStats();
 
         int sceneIndex = PlayerPrefs.GetInt(SaveSceneKey, 1);
         if (sceneIndex <= 0 || sceneIndex >= SceneManager.sceneCountInBuildSettings)
@@ -97,6 +100,25 @@ public class ExperienceManager : MonoBehaviour
             sceneIndex = 1; // build order changed since the save
         }
         SceneManager.LoadScene(sceneIndex);
+    }
+
+    private static void LoadSavedStats()
+    {
+        Instance.Level = PlayerPrefs.GetInt(SaveLevelKey, 1);
+        Instance.Experience = PlayerPrefs.GetInt(SaveExperienceKey, 0);
+        Instance.ExperienceRequired = PlayerPrefs.GetInt(SaveRequiredKey, 100);
+        Script.ManagerGame.Inventory.Load();
+    }
+
+    // Restart brings every enemy back; keeping the coins and EXP they gave would let a run farm them forever.
+    // Call before reloading the level: back to the stats it was entered with.
+    public static void RestoreLevelStart()
+    {
+        if (Instance != null) Instance.GameWon = false; // the boss is back, so the Victory banner must go
+        if (Instance != null && PlayerPrefs.GetInt(SaveSceneKey, -1) == SceneManager.GetActiveScene().buildIndex)
+        {
+            LoadSavedStats();
+        }
     }
 
     public void AddExperience(int amount)
@@ -114,8 +136,8 @@ public class ExperienceManager : MonoBehaviour
 
     public void DefeatBoss()
     {
-        Scene scene = SceneManager.GetActiveScene();
-        if (scene.buildIndex == SceneManager.sceneCountInBuildSettings - 1)
+        // The last level is the one without an exit; its place in Build Settings no longer says so (World_1 comes after it).
+        if (FindAnyObjectByType<Script.ManagerGame.NextScenes>() == null)
             GameWon = true;
     }
 }

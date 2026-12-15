@@ -6,6 +6,8 @@ namespace Script.Enemy
     {
         public float bulletSpeed = 5f;
         public float destroyDelay = 3f;
+        // Set by DevilBoss for its aimed shots and floor waves; zero = aim at the player.
+        public Vector2 Direction { get; set; }
 
         private void Start()
         {
@@ -27,7 +29,7 @@ namespace Script.Enemy
 
             if (rigidbody2D != null)
             {
-                Vector2 direction = player != null
+                Vector2 direction = Direction != Vector2.zero ? Direction : player != null
                     ? ((Vector2)player.transform.position - (Vector2)transform.position).normalized
                     : (Vector2)transform.right;
                 rigidbody2D.linearVelocity = direction * bulletSpeed;

@@ -5,9 +5,9 @@ namespace Script.PlayerAttack
 {
     public class Attack : MonoBehaviour
     {
-        // Include the Power Potion boost, so every hit (slash, dash, wave) gets it.
-        public float MinDamage => minDamage * DamageBoost;
-        public float MaxDamage => maxDamage * DamageBoost;
+        // Include the Power Potion boost and the Strength upgrade, so every hit (slash, dash, wave) gets them.
+        public float MinDamage => minDamage * DamageBoost * Script.ManagerGame.Inventory.DamageScale;
+        public float MaxDamage => maxDamage * DamageBoost * Script.ManagerGame.Inventory.DamageScale;
 
         private float damageBoost = 1f;
         private float damageBoostUntil;
@@ -42,6 +42,13 @@ namespace Script.PlayerAttack
         [SerializeField] private float skillDamageMultiplier = 2f;
         private float nextSkillTime;
 
+        [Header("Down slash (down + left click in the air)")]
+        [Tooltip("Shorter than hitDelay: while falling, the slash has to come out before the player reaches the enemy")]
+        [SerializeField] private float downSlashDelay = 0.05f;
+        [Tooltip("How far below the player's centre the slash is (the feet are 3.5 below)")]
+        [SerializeField] private float downSlashOffset = 3f;
+        private Script.Player.PlayerMovement movement;
+
         [Header("Double slash (key 2)")]
         [SerializeField] private float doubleSlashCooldown = 2f;
         private float nextDoubleSlashTime;
@@ -61,13 +68,14 @@ namespace Script.PlayerAttack
         private const int ComboSlashCount = 2;
 
         // For the HUD's skill slots: seconds left on the cooldown, and its full length.
-        public (float left, float total) RightClickCooldown => (Mathf.Max(0f, nextSkillTime - Time.time), skillCooldown);
-        public (float left, float total) SlashCooldown => (Mathf.Max(0f, nextDoubleSlashTime - Time.time), doubleSlashCooldown);
-        public (float left, float total) WaveCooldown => (Mathf.Max(0f, nextGrowingSlashTime - Time.time), growingSlashCooldown);
+        public (float left, float total) RightClickCooldown => (Mathf.Max(0f, nextSkillTime - Time.time), skillCooldown * Script.ManagerGame.Inventory.CooldownScale);
+        public (float left, float total) SlashCooldown => (Mathf.Max(0f, nextDoubleSlashTime - Time.time), doubleSlashCooldown * Script.ManagerGame.Inventory.CooldownScale);
+        public (float left, float total) WaveCooldown => (Mathf.Max(0f, nextGrowingSlashTime - Time.time), growingSlashCooldown * Script.ManagerGame.Inventory.CooldownScale);
 
         private void Awake()
         {
             animator = GetComponent<Animator>();
+            movement = GetComponent<Script.Player.PlayerMovement>();
         }
 
         private void Update()
@@ -80,22 +88,23 @@ namespace Script.PlayerAttack
 
             if (Input.GetKeyDown(KeyCode.Alpha2) && !isAttacking && animator != null && Time.time >= nextDoubleSlashTime)
             {
-                nextDoubleSlashTime = Time.time + doubleSlashCooldown;
+                nextDoubleSlashTime = Time.time + SlashCooldown.total;
                 StartCoroutine(DoubleSlash());
             }
             else if (Input.GetKeyDown(KeyCode.Alpha3) && !isAttacking && animator != null && Time.time >= nextGrowingSlashTime)
             {
-                nextGrowingSlashTime = Time.time + growingSlashCooldown;
+                nextGrowingSlashTime = Time.time + WaveCooldown.total;
                 StartCoroutine(AttackRoutine(1f, true));
             }
             else if (Input.GetKeyDown(KeyCode.Mouse0) && !isAttacking && animator != null)
             {
-                StartCoroutine(AttackRoutine(1f));
+                bool down = movement != null && movement.IsAirborne && Input.GetAxisRaw("Vertical") < -0.5f;
+                StartCoroutine(AttackRoutine(1f, false, down));
             }
             else if (Input.GetMouseButtonDown(1) && !isAttacking && animator != null &&
                      ExperienceManager.Instance != null && ExperienceManager.Instance.Level >= 2 && Time.time >= nextSkillTime)
             {
-                nextSkillTime = Time.time + skillCooldown;
+                nextSkillTime = Time.time + RightClickCooldown.total;
                 StartCoroutine(AttackRoutine(skillDamageMultiplier));
             }
         }
@@ -133,20 +142,25 @@ namespace Script.PlayerAttack
             }
         }
 
-        private IEnumerator AttackRoutine(float damageMultiplier, bool growingSlash = false)
+        private IEnumerator AttackRoutine(float damageMultiplier, bool growingSlash = false, bool downSlash = false)
         {
             isAttacking = true;
             animator.SetBool(AttackParameter, true);
+            // The Animator only enters the attack from the ground: in the air no swing showed, and waiting for it
+            // blocked the next attack for 0.9 s. Play it directly.
+            if (movement != null && movement.IsAirborne) animator.Play(AttackState, 0, 0f);
 
             if (swordSound != null)
             {
                 swordSound.Play();
             }
 
-            StartCoroutine(SpawnHitAreaAfterDelay(damageMultiplier, growingSlash));
+            StartCoroutine(SpawnHitAreaAfterDelay(damageMultiplier, growingSlash, downSlash));
             yield return StartCoroutine(WaitForAttackAnimation());
 
             animator.SetBool(AttackParameter, false);
+            // The attack state has no exit in the air either.
+            if (movement != null && movement.IsAirborne) animator.Play(Script.Player.PlayerMovement.JumpState, 0, 0f);
 
             // Let the Animator leave the attack state before accepting another click.
             yield return null;
@@ -174,9 +188,9 @@ namespace Script.PlayerAttack
             }
         }
 
-        private IEnumerator SpawnHitAreaAfterDelay(float damageMultiplier, bool growingSlash)
+        private IEnumerator SpawnHitAreaAfterDelay(float damageMultiplier, bool growingSlash, bool downSlash)
         {
-            yield return new WaitForSeconds(hitDelay);
+            yield return new WaitForSeconds(downSlash ? downSlashDelay : hitDelay);
 
             if (hitArea == null)
             {
@@ -186,7 +200,13 @@ namespace Script.PlayerAttack
             // The prefab's own position is the offset in front of the player; spawning at transform.position
             // dropped it, so the slash started centred on the player and also hit enemies behind them.
             Vector3 spawnPosition = transform.TransformPoint(hitArea.transform.localPosition);
-            GameObject hitAreaInstance = Instantiate(hitArea, spawnPosition, transform.rotation);
+            Quaternion spawnRotation = transform.rotation;
+            if (downSlash)
+            {
+                spawnPosition = transform.position + Vector3.down * downSlashOffset;
+                spawnRotation = Quaternion.Euler(0f, 0f, -90f);
+            }
+            GameObject hitAreaInstance = Instantiate(hitArea, spawnPosition, spawnRotation);
 
             if (growingSlash)
             {
@@ -213,7 +233,11 @@ namespace Script.PlayerAttack
             if (projectile != null)
             {
                 projectile.damage = Random.Range(MinDamage, MaxDamage) * damageMultiplier;
+                if (downSlash) projectile.OnHit = movement.Bounce;
             }
+
+            // Falls along with the player instead of flying ahead, so the bounce happens at the enemy, not far above it.
+            if (downSlash && hitAreaInstance.TryGetComponent(out SlashBlade blade)) blade.speed = movement.FallSpeed;
         }
 
         private bool IsPlayingAttackAnimation()

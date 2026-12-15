@@ -50,10 +50,72 @@ namespace Script.ManagerGame
             "...oooooo...",
         };
 
+        // Strength upgrade.
+        private static readonly string[] SwordRows =
+        {
+            ".........ooo",
+            "........oggo",
+            ".......oggo.",
+            "......oggo..",
+            ".....oggo...",
+            "..o.oggo....",
+            "..ohggo.....",
+            "...ohho.....",
+            "..occho.....",
+            ".occo.o.....",
+            "occo........",
+            "oo..........",
+        };
+
+        // Haste upgrade.
+        private static readonly string[] HourglassRows =
+        {
+            ".oooooooooo.",
+            "..oggggggo..",
+            "..ohhhhhgo..",
+            "...ohhhgo...",
+            "....ohgo....",
+            ".....oo.....",
+            ".....oo.....",
+            "....ogho....",
+            "...ogghho...",
+            "..ogghhhho..",
+            "..ohhhhhho..",
+            ".oooooooooo.",
+        };
+
+        // Luck upgrade.
+        private static readonly string[] CloverRows =
+        {
+            "..oo....oo..",
+            ".ovvo..ovvo.",
+            ".ovvvoovvvo.",
+            "..ovvvvvvo..",
+            "...ovvvvo...",
+            "..ovvvvvvo..",
+            ".ovvvoovvvo.",
+            ".ovvo..ovvo.",
+            "..oo.oo.oo..",
+            ".....oco....",
+            "......oco...",
+            ".......oo...",
+        };
+
         private static Sprite stone;
+        private static Sprite clover;
         private static Sprite bottle;
         private static Sprite coin;
         private static Sprite heart;
+        private static Sprite sword;
+        private static Sprite hourglass;
+
+        public static Sprite UpgradeIcon(UpgradeType upgrade) => upgrade switch
+        {
+            UpgradeType.MaxHealth => ItemIcon(ItemType.HealthPotion),
+            UpgradeType.Damage => sword != null ? sword : sword = PixelSprite(SwordRows, 0f),
+            UpgradeType.Cooldown => hourglass != null ? hourglass : hourglass = PixelSprite(HourglassRows, 0f),
+            _ => clover != null ? clover : clover = PixelSprite(CloverRows, 0f),
+        };
 
         // 9-sliced: any size keeps a thin outline and rounded corners.
         public static Sprite Stone => stone != null ? stone : stone = PixelSprite(StoneRows, 3f);
@@ -76,6 +138,7 @@ namespace Script.ManagerGame
             'g' => new Color32(0xc8, 0xd8, 0xe0, 0xff), // glass
             'h' => new Color32(0xff, 0xe9, 0xa0, 0xff), // shine
             'p' => new Color32(0xe8, 0x76, 0x1a, 0xff), // potion
+            'v' => new Color32(0x4c, 0xb0, 0x3a, 0xff), // clover leaf
             _ => new Color32(0, 0, 0, 0),
         };
 
@@ -204,7 +267,8 @@ namespace Script.ManagerGame
                 Image image = button.targetGraphic as Image;
                 Canvas canvas = button.GetComponentInParent<Canvas>(true);
                 if (image == null || canvas == null || canvas.rootCanvas.renderMode == RenderMode.WorldSpace) continue;
-                if (image.sprite == null || image.sprite.name == "UISprite")
+                // Transparent ones are click areas laid over art: painting stone on them would cover the art.
+                if ((image.sprite == null || image.sprite.name == "UISprite") && image.enabled && image.color.a > 0.1f)
                 {
                     StyleButton(button, 2f);
                 }

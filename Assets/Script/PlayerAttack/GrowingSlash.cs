@@ -68,7 +68,7 @@ namespace Script.PlayerAttack
             nextHitTimes[enemy] = Time.time + tickInterval;
 
             float multiplier = Mathf.Min(hits * multiplierStep, maxMultiplier);
-            enemy.DealDamage(Random.Range(minDamage, maxDamage) * multiplier);
+            enemy.DealDamage(Random.Range(minDamage, maxDamage) * multiplier, multiplier >= 4f);
             Script.player.CameraFollow.Shake(0.1f, 0.05f * Mathf.Min(hits, 4));
         }
     }

@@ -1,0 +1,132 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &3773821898791703383
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 666976911023113018, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      propertyPath: m_Name
+      value: DevilBoss
+      objectReference: {fileID: 0}
+    - target: {fileID: 3133826114984951054, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      propertyPath: expAmount
+      value: 300
+      objectReference: {fileID: 0}
+    - target: {fileID: 3133826114984951054, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      propertyPath: maxhealth
+      value: 1500
+      objectReference: {fileID: 0}
+    - target: {fileID: 3133826114984951054, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      propertyPath: coinAmount
+      value: 300
+      objectReference: {fileID: 0}
+    - target: {fileID: 3133826114984951054, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      propertyPath: dropChance
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3133826114984951054, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      propertyPath: dropPrefab
+      value: 
+      objectReference: {fileID: 6290724166749476167, guid: 0714c462e39b51c4080f47e1c6d248c4, type: 3}
+    - target: {fileID: 7427916847657160058, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.65
+      objectReference: {fileID: 0}
+    - target: {fileID: 7427916847657160058, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.65
+      objectReference: {fileID: 0}
+    - target: {fileID: 7427916847657160058, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.65
+      objectReference: {fileID: 0}
+    - target: {fileID: 7427916847657160058, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -8.61
+      objectReference: {fileID: 0}
+    - target: {fileID: 7427916847657160058, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -42.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 7427916847657160058, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 2.0245285
+      objectReference: {fileID: 0}
+    - target: {fileID: 7427916847657160058, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7427916847657160058, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7427916847657160058, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7427916847657160058, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7427916847657160058, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7427916847657160058, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7427916847657160058, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents:
+    - {fileID: 2874195487921109393, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+    - {fileID: 2565938571991365590, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 666976911023113018, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3874543640627614917}
+  m_SourcePrefab: {fileID: 100100000, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+--- !u!1 &4404200420876636269 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 666976911023113018, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+  m_PrefabInstance: {fileID: 3773821898791703383}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &3874543640627614917
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4404200420876636269}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e57d7ab52429944bb7df63ef57a0eef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Script.World.DevilBoss
+  windup: 0.8
+  recovery: 1.1
+  wallStun: 0.8
+  phaseTwoHealth: 0.5
+  phaseTwoPace: 0.65
+  phaseTwoColor: {r: 1, g: 0.65, b: 0.65, a: 1}
+  fireballPrefab: {fileID: 716742606466675483, guid: 547f097dcff97a14dae782b2588a4096, type: 3}
+  firePoint: {fileID: 7933019086669946842}
+  fireballSpeed: 14
+  fireballScale: 0.5
+  shotInterval: 0.95
+  chargeSpeed: 16
+  leapTime: 0.9
+  gravityScale: 5
+--- !u!4 &7933019086669946842 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6505715544544169101, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}
+  m_PrefabInstance: {fileID: 3773821898791703383}
+  m_PrefabAsset: {fileID: 0}

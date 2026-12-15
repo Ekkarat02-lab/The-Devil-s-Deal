@@ -19,6 +19,14 @@ namespace Script.Enemy
         [SerializeField] private GameObject dropPrefab;
         [Range(0f, 1f)] [SerializeField] private float dropChance = 0.3f;
 
+        [Header("Knockback")]
+        [Tooltip("Speed away from the player when hit; 0 = can't be pushed (bosses)")]
+        [SerializeField] private float knockbackSpeed = 7f;
+        private const float KnockbackTime = 0.12f;
+        private float staggeredUntil;
+        // The enemy's own movement waits while this is true, or it would cancel the push in the next physics step.
+        public bool IsStaggered => Time.time < staggeredUntil;
+
         private bool isDead;
         private string enemyId;
 
@@ -33,8 +41,15 @@ namespace Script.Enemy
                 isDead = true;
                 gameObject.SetActive(false); // inactive at once, so it never runs, shoots or counts as alive
                 Destroy(gameObject);
+                return;
             }
+
+            // Floors are boxes laid end to end at slightly different heights: square corners stopped on every seam.
+            Script.player.CharacterController2D.SmoothBoxColliders(GetComponents<BoxCollider2D>(), BodyEdgeRadius);
         }
+
+        private const float BodyEdgeRadius = 0.15f;
+        private const float CritDamageMultiplier = 2f;
 
         private void Start()
         {
@@ -42,12 +57,20 @@ namespace Script.Enemy
             UpdateHealthBar();
         }
 
-        public void DealDamage(float damage)
+        // big: shown as a large red number (the wave slash's stacked hits).
+        public void DealDamage(float damage, bool big = false)
         {
             if (isDead || damage <= 0f)
             {
                 return;
             }
+
+            // Every player hit (slash, dash, wave) comes through here, so crits and the combo count are rolled once, here.
+            bool crit = Random.value < Script.ManagerGame.Inventory.CritChance;
+            if (crit) damage *= CritDamageMultiplier;
+            Script.ManagerGame.Combo.RegisterHit();
+            Script.ManagerGame.DamageNumber.Spawn(TopOfBody(), damage, big, crit);
+            Script.player.CameraFollow.HitStop(crit || big ? 0.08f : 0.05f);
 
             if (healthBar != null)
             {
@@ -61,6 +84,29 @@ namespace Script.Enemy
             {
                 Die();
             }
+            else
+            {
+                KnockBack();
+            }
+        }
+
+        private void KnockBack()
+        {
+            Script.Player.PlayerHealth player = Script.Player.PlayerHealth.instance;
+            if (knockbackSpeed <= 0f || player == null || !TryGetComponent(out Rigidbody2D body))
+            {
+                return;
+            }
+
+            // Never off a ledge: an enemy that falls to its death gives no coins or EXP.
+            float direction = Mathf.Sign(transform.position.x - player.transform.position.x);
+            if (LedgeCheck.AtLedge(GetComponent<Collider2D>(), direction, LedgeCheck.DefaultGround))
+            {
+                return;
+            }
+
+            body.linearVelocity = new Vector2(direction * knockbackSpeed, body.linearVelocity.y);
+            staggeredUntil = Time.time + KnockbackTime;
         }
 
         public void HealCharacter(float heal)
@@ -78,8 +124,10 @@ namespace Script.Enemy
         {
             isDead = true;
             Script.ManagerGame.Checkpoint.RecordKill(enemyId);
-            ExperienceManager.Instance?.AddExperience(expAmount);
-            Script.ManagerGame.Inventory.AddCoins(coinAmount);
+            // Combo bonus: the hit that killed it already counted.
+            float reward = Script.ManagerGame.Combo.RewardMultiplier;
+            ExperienceManager.Instance?.AddExperience(Mathf.RoundToInt(expAmount * reward));
+            Script.ManagerGame.Inventory.AddCoins(Mathf.RoundToInt(coinAmount * reward));
             if (GetComponent<AIenemy>() != null && gameObject.name.StartsWith("Devil"))
                 ExperienceManager.Instance?.DefeatBoss();
             if (dropPrefab != null && Random.value < dropChance)
@@ -110,6 +158,19 @@ namespace Script.Enemy
                 scale.x = Mathf.Abs(scale.x) * Mathf.Sign(transform.localScale.x);
                 healthBar.transform.localScale = scale;
             }
+        }
+
+        // Above the solid body; trigger colliders (detection ranges) would put the number far off.
+        private Vector3 TopOfBody()
+        {
+            foreach (Collider2D part in GetComponents<Collider2D>())
+            {
+                if (part.enabled && !part.isTrigger)
+                {
+                    return new Vector3(part.bounds.center.x, part.bounds.max.y, 0f);
+                }
+            }
+            return transform.position;
         }
 
         private void UpdateHealthBar()

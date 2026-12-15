@@ -13,6 +13,7 @@ namespace Script.ManagerGame
 
         private GameObject panel;
         private ShopMenu shop;
+        private Slider volumeSlider;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -30,6 +31,7 @@ namespace Script.ManagerGame
             CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f; // the 1640-wide shop must fit both ultrawide and 4:3 screens
             gameObject.AddComponent<GraphicRaycaster>();
 
             // Full-screen dark backdrop that also blocks clicks to the game UI behind it.
@@ -47,7 +49,7 @@ namespace Script.ManagerGame
             RuntimeUI.CreateButton(panel.transform, "Restart", new Vector2(0f, 20f), buttonSize, Restart);
             RuntimeUI.CreateButton(panel.transform, "Shop", new Vector2(0f, -80f), buttonSize, OpenShop);
             RuntimeUI.CreateButton(panel.transform, "Main Menu", new Vector2(0f, -180f), buttonSize, MainMenu);
-            RuntimeUI.CreateVolumeSlider(panel.transform, new Vector2(0f, -300f), new Vector2(400f, 30f));
+            volumeSlider = RuntimeUI.CreateVolumeSlider(panel.transform, new Vector2(0f, -300f), new Vector2(400f, 30f));
 
             panel.SetActive(false);
             shop = gameObject.AddComponent<ShopMenu>();
@@ -106,6 +108,7 @@ namespace Script.ManagerGame
         private void Pause()
         {
             RuntimeUI.EnsureEventSystem();
+            volumeSlider.SetValueWithoutNotify(GameSettings.Volume); // may have changed on the Main Menu's slider
             panel.SetActive(true);
             IsPaused = true;
             Time.timeScale = 0f;
@@ -131,6 +134,7 @@ namespace Script.ManagerGame
         {
             Time.timeScale = 1f;
             Checkpoint.Clear();
+            ExperienceManager.RestoreLevelStart();
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 

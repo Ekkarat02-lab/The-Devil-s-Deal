@@ -8,6 +8,14 @@ namespace Script.ManagerGame
         PowerPotion,
     }
 
+    public enum UpgradeType
+    {
+        MaxHealth,
+        Damage,
+        Cooldown,
+        Luck,
+    }
+
     // Coins and items the player carries. Static, so it survives scene loads (next level, checkpoint respawn).
     // Saved with the level by ExperienceManager, restored by Continue, emptied by a new game.
     public static class Inventory
@@ -31,6 +39,49 @@ namespace Script.ManagerGame
         private static readonly int[] counts = new int[Items.Length];
 
         public static int Count(ItemType item) => counts[(int)item];
+
+        // Permanent upgrades: kept for the whole run (and in the save), lost only on a new game.
+        public struct UpgradeInfo
+        {
+            public string Name;
+            public string Description;
+            public int BasePrice;
+        }
+
+        // Indexed by UpgradeType.
+        public static readonly UpgradeInfo[] Upgrades =
+        {
+            new UpgradeInfo { Name = "Vitality", Description = "+20 max HP per level", BasePrice = 40 },
+            new UpgradeInfo { Name = "Strength", Description = "+15% damage per level", BasePrice = 60 },
+            new UpgradeInfo { Name = "Haste", Description = "-10% skill cooldown per level", BasePrice = 50 },
+            new UpgradeInfo { Name = "Luck", Description = "+5% crit chance per level", BasePrice = 50 },
+        };
+
+        public const int MaxUpgradeLevel = 5;
+        public const int HealthPerUpgrade = 20;
+        private static readonly int[] upgradeLevels = new int[Upgrades.Length];
+
+        public static int UpgradeLevel(UpgradeType upgrade) => upgradeLevels[(int)upgrade];
+        // Each level costs one base price more than the last: 40, 80, 120...
+        public static int UpgradePrice(UpgradeType upgrade) => Upgrades[(int)upgrade].BasePrice * (UpgradeLevel(upgrade) + 1);
+        public static float DamageScale => 1f + 0.15f * UpgradeLevel(UpgradeType.Damage);
+        public static float CooldownScale => 1f - 0.1f * UpgradeLevel(UpgradeType.Cooldown);
+        // 10% to start, 35% at Luck 5. A critical hit does double damage.
+        public static float CritChance => 0.1f + 0.05f * UpgradeLevel(UpgradeType.Luck);
+
+        // False (and nothing spent) when maxed or the player can't afford it.
+        public static bool BuyUpgrade(UpgradeType upgrade)
+        {
+            int price = UpgradePrice(upgrade);
+            if (UpgradeLevel(upgrade) >= MaxUpgradeLevel || Coins < price)
+            {
+                return false;
+            }
+
+            Coins -= price;
+            upgradeLevels[(int)upgrade]++;
+            return true;
+        }
 
         public static void AddCoins(int amount)
         {
@@ -67,21 +118,26 @@ namespace Script.ManagerGame
         {
             Coins = 0;
             System.Array.Clear(counts, 0, counts.Length);
+            System.Array.Clear(upgradeLevels, 0, upgradeLevels.Length);
         }
 
         private const string CoinsKey = "save.coins";
         private static string ItemKey(int index) => "save.item." + index;
+        private static string UpgradeKey(int index) => "save.upgrade." + index;
 
         public static void Save()
         {
             PlayerPrefs.SetInt(CoinsKey, Coins);
             for (int i = 0; i < counts.Length; i++) PlayerPrefs.SetInt(ItemKey(i), counts[i]);
+            for (int i = 0; i < upgradeLevels.Length; i++) PlayerPrefs.SetInt(UpgradeKey(i), upgradeLevels[i]);
         }
 
         public static void Load()
         {
             Coins = PlayerPrefs.GetInt(CoinsKey, 0);
             for (int i = 0; i < counts.Length; i++) counts[i] = PlayerPrefs.GetInt(ItemKey(i), 0);
+            for (int i = 0; i < upgradeLevels.Length; i++)
+                upgradeLevels[i] = Mathf.Clamp(PlayerPrefs.GetInt(UpgradeKey(i), 0), 0, MaxUpgradeLevel);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

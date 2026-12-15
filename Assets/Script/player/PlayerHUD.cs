@@ -24,13 +24,37 @@ namespace Script.Player
         private TextMeshProUGUI boostLabel;
         private TextMeshProUGUI[] itemLabels;
         private GameObject victory;
+        private GameObject message;
+        private TextMeshProUGUI messageLabel;
+        private float messageUntil;
+        private const int DashSlot = 1;
+        private GameObject combo;
+        private TextMeshProUGUI comboLabel;
+        private TextMeshProUGUI comboBonus;
+        private RectTransform comboTimer;
+        private int shownComboCount;
         private Script.PlayerAttack.Attack attack;
         private PlayerMovement movement;
+
+        private static readonly Color HealthRed = new Color(0.8f, 0.12f, 0.1f);
+        private static readonly Color HealthPulse = new Color(1f, 0.5f, 0.4f);
+        private const float LowHealthFraction = 0.25f;
+        private PlayerHealth health;
+        private RectTransform healthFill;
+        private RectTransform healthTrail;
+        private UnityEngine.UI.Image healthFillImage;
+        private TextMeshProUGUI healthLabel;
+        private float shownHealth = 1f;
+        private float trailHealth = 1f;
+        private float trailDrainAt;
+        private int labelHealth = -1;
+        private int labelMaxHealth = -1;
 
         private void Awake()
         {
             attack = GetComponent<Script.PlayerAttack.Attack>();
             movement = GetComponent<PlayerMovement>();
+            health = GetComponent<PlayerHealth>();
 
             // Own root object: a canvas under the player would flip with it.
             root = new GameObject("PlayerHUD");
@@ -45,19 +69,32 @@ namespace Script.Player
 
             BuildSkillBar(root.transform);
             BuildItems(root.transform);
+            BuildCombo(root.transform);
+            BuildHealthBar(root.transform);
 
             victory = RuntimeUI.CreatePanel(root.transform, new Vector2(0f, 150f), new Vector2(720f, 140f), RuntimeUI.PanelTint).gameObject;
             RuntimeUI.CreateLabel(victory.transform, "Victory! Boss defeated", Vector2.zero, new Vector2(700f, 120f), 56f)
                 .fontStyle = FontStyles.Bold;
             victory.SetActive(false);
+
+            message = RuntimeUI.CreatePanel(root.transform, new Vector2(0f, 300f), new Vector2(760f, 150f), RuntimeUI.PanelTint).gameObject;
+            messageLabel = RuntimeUI.CreateLabel(message.transform, "", Vector2.zero, new Vector2(740f, 130f), 50f);
+            message.SetActive(false);
+        }
+
+        public void ShowMessage(string text, float seconds = 5f)
+        {
+            messageLabel.text = text;
+            messageUntil = Time.time + seconds;
+            message.SetActive(true);
         }
 
         private void Start()
         {
-            PlayerHealth health = GetComponent<PlayerHealth>();
+            // The scene's small HP slider is replaced by the HUD's bar (PlayerHealth still sets its value, hidden).
             if (health != null && health.healthSlider != null)
             {
-                RuntimeUI.StyleSlider(health.healthSlider, new Color(0.85f, 0.15f, 0.12f));
+                health.healthSlider.gameObject.SetActive(false);
             }
             RuntimeUI.StyleDefaultButtons();
         }
@@ -112,43 +149,164 @@ namespace Script.Player
 
         private void BuildItems(Transform parent)
         {
-            RectTransform panel = (RectTransform)RuntimeUI.CreatePanel(parent, new Vector2(20f, 20f), new Vector2(600f, 90f), RuntimeUI.PanelTint).transform;
-            Anchor(panel, Vector2.zero, new Vector2(20f, 20f));
+            RectTransform panel = (RectTransform)RuntimeUI.CreatePanel(parent, new Vector2(16f, 16f), new Vector2(570f, 90f), RuntimeUI.PanelTint).transform;
+            Anchor(panel, Vector2.zero, new Vector2(16f, 16f)); // 570 wide: clears the skill bar even on 4:3
 
-            RuntimeUI.CreateIcon(panel, RuntimeUI.CoinIcon, new Vector2(-260f, 0f), 52f);
-            coinsLabel = RuntimeUI.CreateLabel(panel, "", new Vector2(-170f, 0f), new Vector2(110f, 60f), 36f);
+            RuntimeUI.CreateIcon(panel, RuntimeUI.CoinIcon, new Vector2(-245f, 0f), 52f);
+            coinsLabel = RuntimeUI.CreateLabel(panel, "", new Vector2(-160f, 0f), new Vector2(110f, 60f), 36f);
             coinsLabel.alignment = TextAlignmentOptions.Left;
 
             itemLabels = new TextMeshProUGUI[Inventory.Items.Length];
             for (int i = 0; i < itemLabels.Length; i++)
             {
-                float x = -90f + i * 180f;
+                float x = -85f + i * 170f;
                 RuntimeUI.CreateIcon(panel, RuntimeUI.ItemIcon((ItemType)i), new Vector2(x, 0f), 64f);
-                itemLabels[i] = RuntimeUI.CreateLabel(panel, "", new Vector2(x + 90f, 0f), new Vector2(110f, 60f), 34f);
+                itemLabels[i] = RuntimeUI.CreateLabel(panel, "", new Vector2(x + 85f, 0f), new Vector2(110f, 60f), 34f);
                 itemLabels[i].alignment = TextAlignmentOptions.Left;
             }
 
-            TextMeshProUGUI shopHint = RuntimeUI.CreateLabel(panel, "B  Shop", new Vector2(-220f, 65f), new Vector2(160f, 34f), 24f);
+            TextMeshProUGUI shopHint = RuntimeUI.CreateLabel(panel, "B  Shop", new Vector2(-200f, 65f), new Vector2(160f, 34f), 24f);
             shopHint.alignment = TextAlignmentOptions.Left;
             boostLabel = RuntimeUI.CreateLabel(panel, "", new Vector2(100f, 65f), new Vector2(360f, 34f), 26f);
             boostLabel.color = new Color(1f, 0.6f, 0.2f);
         }
 
+        // Right side: "12 HITS", the reward bonus, and a bar for the time left to keep the combo going.
+        private void BuildCombo(Transform parent)
+        {
+            RectTransform area = RuntimeUI.CreateRect("Combo", parent, Vector2.zero, new Vector2(340f, 150f));
+            Anchor(area, new Vector2(1f, 0.5f), new Vector2(-40f, 120f));
+            combo = area.gameObject;
+
+            comboLabel = RuntimeUI.CreateLabel(area, "", new Vector2(0f, 35f), new Vector2(340f, 80f), 64f);
+            comboLabel.fontStyle = FontStyles.Bold;
+            comboLabel.color = new Color(1f, 0.6f, 0.2f);
+            comboBonus = RuntimeUI.CreateLabel(area, "", new Vector2(0f, -18f), new Vector2(340f, 36f), 26f);
+
+            UnityEngine.UI.Image bar = RuntimeUI.CreatePanel(area, new Vector2(0f, -55f), new Vector2(260f, 26f), RuntimeUI.PanelTint);
+            RuntimeUI.SetStone(bar, RuntimeUI.PanelTint, 2f);
+            RectTransform fillArea = RuntimeUI.CreateRect("Timer", bar.transform, Vector2.zero, Vector2.zero);
+            RuntimeUI.Stretch(fillArea, 6f);
+            comboTimer = RuntimeUI.CreateRect("Fill", fillArea, Vector2.zero, Vector2.zero);
+            RuntimeUI.Stretch(comboTimer);
+            comboTimer.gameObject.AddComponent<UnityEngine.UI.Image>().color = new Color(1f, 0.6f, 0.2f);
+            combo.SetActive(false);
+        }
+
+        private void UpdateCombo()
+        {
+            int count = Combo.Count;
+            combo.SetActive(count >= 2);
+            if (count < 2)
+            {
+                shownComboCount = 0;
+                return;
+            }
+
+            if (count != shownComboCount)
+            {
+                shownComboCount = count;
+                comboLabel.text = count + " HITS";
+                comboBonus.text = "Coins & EXP x" + Combo.RewardMultiplier.ToString("0.00");
+                comboLabel.transform.localScale = Vector3.one * 1.3f; // pop on every new hit
+            }
+
+            comboLabel.transform.localScale = Vector3.MoveTowards(comboLabel.transform.localScale, Vector3.one, 2f * Time.deltaTime);
+            comboTimer.anchorMax = new Vector2(Combo.TimeLeft / Combo.Window, 1f);
+        }
+
+        // Top left: heart, stone frame, red fill with a pale "damage trail" behind it, and "85 / 120".
+        private void BuildHealthBar(Transform parent)
+        {
+            RectTransform frame = (RectTransform)RuntimeUI.CreatePanel(parent, Vector2.zero, new Vector2(540f, 80f), RuntimeUI.PanelTint).transform;
+            Anchor(frame, new Vector2(0f, 1f), new Vector2(16f, -16f));
+            RuntimeUI.CreateIcon(frame, RuntimeUI.ItemIcon(ItemType.HealthPotion), new Vector2(-228f, 0f), 68f);
+
+            UnityEngine.UI.Image trough = RuntimeUI.CreatePanel(frame, new Vector2(38f, 0f), new Vector2(440f, 48f), Color.white);
+            RuntimeUI.SetStone(trough, new Color(0.3f, 0.24f, 0.24f), 2f);
+            RectTransform bar = RuntimeUI.CreateRect("Bar", trough.transform, Vector2.zero, Vector2.zero);
+            RuntimeUI.Stretch(bar, 6f);
+
+            healthTrail = CreateFill(bar, new Color(1f, 0.85f, 0.55f));
+            healthFill = CreateFill(bar, HealthRed);
+            healthFillImage = healthFill.GetComponent<UnityEngine.UI.Image>();
+            RectTransform shine = CreateFill(healthFill, new Color(1f, 1f, 1f, 0.22f)); // glassy top edge
+            shine.anchorMin = new Vector2(0f, 0.6f);
+            shine.anchorMax = new Vector2(1f, 0.85f);
+
+            healthLabel = RuntimeUI.CreateLabel(trough.transform, "", Vector2.zero, Vector2.zero, 28f);
+            RuntimeUI.Stretch((RectTransform)healthLabel.transform);
+            healthLabel.color = Color.white;
+            healthLabel.fontStyle = FontStyles.Bold;
+        }
+
+        private static RectTransform CreateFill(Transform parent, Color color)
+        {
+            RectTransform fill = RuntimeUI.CreateRect("Fill", parent, Vector2.zero, Vector2.zero);
+            RuntimeUI.Stretch(fill);
+            UnityEngine.UI.Image image = fill.gameObject.AddComponent<UnityEngine.UI.Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            return fill;
+        }
+
+        private void UpdateHealthBar()
+        {
+            if (health == null) return;
+            int current = Mathf.Max(0, health.CurrentHealth);
+            int max = Mathf.Max(1, health.MaxHealth);
+            float target = Mathf.Clamp01((float)current / max);
+
+            // Damage: the red drops at once and the pale trail shows the lost chunk, then drains after a moment.
+            // Healing: the red grows smoothly.
+            if (target < shownHealth)
+            {
+                shownHealth = target;
+                trailDrainAt = Time.time + 0.4f;
+            }
+            else
+            {
+                shownHealth = Mathf.MoveTowards(shownHealth, target, 1.5f * Time.deltaTime);
+            }
+            if (Time.time >= trailDrainAt) trailHealth = Mathf.MoveTowards(trailHealth, shownHealth, 0.8f * Time.deltaTime);
+            trailHealth = Mathf.Max(trailHealth, shownHealth);
+
+            healthFill.anchorMax = new Vector2(shownHealth, 1f);
+            healthTrail.anchorMax = new Vector2(trailHealth, 1f);
+            healthFill.gameObject.SetActive(shownHealth > 0f);
+            healthTrail.gameObject.SetActive(trailHealth > 0f);
+
+            // Low health: the fill pulses as a warning.
+            bool low = current > 0 && target <= LowHealthFraction;
+            healthFillImage.color = low ? Color.Lerp(HealthRed, HealthPulse, Mathf.PingPong(Time.time * 3f, 1f)) : HealthRed;
+
+            if (current != labelHealth || max != labelMaxHealth)
+            {
+                labelHealth = current;
+                labelMaxHealth = max;
+                healthLabel.text = current + " / " + max;
+            }
+        }
+
         private void Update()
         {
+            UpdateCombo();
+            UpdateHealthBar();
             ExperienceManager progress = ExperienceManager.Instance;
             int level = progress != null ? progress.Level : 1;
             levelLabel.text = progress != null
                 ? "Lv " + level + "    EXP " + progress.Experience + " / " + progress.ExperienceRequired : "";
 
-            foreach (Slot slot in slots)
+            for (int i = 0; i < slots.Length; i++)
             {
+                Slot slot = slots[i];
                 (float left, float total) = slot.Cooldown();
-                bool locked = level < slot.UnlockLevel;
+                bool notFound = i == DashSlot && movement != null && !movement.DashUnlocked;
+                bool locked = notFound || level < slot.UnlockLevel;
                 float fraction = locked ? 1f : total > 0f ? Mathf.Clamp01(left / total) : 0f;
                 slot.Shade.gameObject.SetActive(fraction > 0f);
                 slot.Shade.anchorMax = new Vector2(1f, fraction);
-                slot.Timer.text = locked ? "Lv " + slot.UnlockLevel : left > 0f ? left.ToString("F1") : "";
+                slot.Timer.text = notFound ? "?" : locked ? "Lv " + slot.UnlockLevel : left > 0f ? left.ToString("F1") : "";
             }
 
             coinsLabel.text = Inventory.Coins.ToString();
@@ -160,6 +318,7 @@ namespace Script.Player
             float boost = attack != null ? attack.BoostTimeLeft : 0f;
             boostLabel.text = boost > 0f ? "Power x2   " + boost.ToString("F1") + "s" : "";
             victory.SetActive(progress != null && progress.GameWon);
+            if (message.activeSelf && Time.time >= messageUntil) message.SetActive(false);
         }
     }
 }

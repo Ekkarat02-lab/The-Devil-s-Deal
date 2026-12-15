@@ -2774,7 +2774,7 @@ Camera:
   far clip plane: 1000
   field of view: 60
   orthographic: 1
-  orthographic size: 8
+  orthographic size: 11
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -2820,7 +2820,7 @@ MonoBehaviour:
   dampTime: 0.15
   velocity: {x: 0, y: 0, z: 0}
   target: {fileID: 2133533623}
-  camera: {fileID: 0}
+  camera: {fileID: 519420031}
 --- !u!114 &519420034
 MonoBehaviour:
   m_ObjectHideFlags: 0

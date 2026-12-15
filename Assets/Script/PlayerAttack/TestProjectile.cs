@@ -6,6 +6,7 @@ namespace Script.PlayerAttack
     public class TestProjectile : MonoBehaviour
     {
         public float damage;
+        public System.Action OnHit; // the down slash's bounce
         private bool hasHit;
 
         private void OnTriggerEnter2D(Collider2D collision)
@@ -23,6 +24,7 @@ namespace Script.PlayerAttack
 
             hasHit = true;
             enemy.DealDamage(damage);
+            OnHit?.Invoke();
             Script.player.CameraFollow.Shake(0.1f, 0.08f);
             Destroy(gameObject);
         }

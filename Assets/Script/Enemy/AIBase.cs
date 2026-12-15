@@ -22,12 +22,18 @@ public abstract class AIBase : MonoBehaviour
     [Header("Animation")]
     [SerializeField] private string attackAnimationTrigger = "Attack";
     [SerializeField] private string speedAnimationParameter = "Speed";
+    [Tooltip("The sprite is drawn facing left (Devil, BlackSlug), so it must be flipped the other way round")]
+    [SerializeField] private bool artFacesLeft;
 
     protected Transform player;
+    private Collider2D playerBody;
 
     private Animator animator;
+    private bool hasSpeedParameter;
+    private bool hasAttackParameter;
     private Rigidbody2D rigidbody2D;
     private Collider2D body;
+    private Script.Enemy.EnemyRecieveDamage damage;
     private Vector2 patrolCenter;
     private int patrolDirection = 1;
     private bool isAttacking;
@@ -38,23 +44,28 @@ public abstract class AIBase : MonoBehaviour
         animator = GetComponent<Animator>();
         rigidbody2D = GetComponent<Rigidbody2D>();
         body = GetComponent<Collider2D>();
+        damage = GetComponent<Script.Enemy.EnemyRecieveDamage>();
         patrolCenter = rigidbody2D.position;
     }
 
     protected virtual void Start()
     {
-        // No controller / no params (Devil's controller asset is missing) = warning spam every physics step.
-        if (animator != null && !System.Array.Exists(animator.parameters, p => p.name == speedAnimationParameter))
+        // Setting a parameter the controller lacks logs a warning every physics step. Checked one by one:
+        // Devil's controller has Attack but no Speed, and must still play its attack.
+        if (animator != null)
         {
-            animator = null;
+            hasSpeedParameter = System.Array.Exists(animator.parameters, p => p.name == speedAnimationParameter);
+            hasAttackParameter = System.Array.Exists(animator.parameters, p => p.name == attackAnimationTrigger);
         }
     }
 
     protected virtual void FixedUpdate()
     {
+        if (damage != null && damage.IsStaggered) return;
+
         FindPlayerIfNeeded();
 
-        if (player == null || SqrDistanceToPlayer() > detectionRadius * detectionRadius)
+        if (!PlayerDetected())
         {
             Patrol();
             return;
@@ -64,7 +75,7 @@ public abstract class AIBase : MonoBehaviour
         // moveSpeed 0 = stationary shooter (Devil): it attacks anywhere inside detectionRadius.
         // Player past a ledge: hold the edge and attack from there instead of walking off.
         float deltaX = player.position.x - rigidbody2D.position.x;
-        if (moveSpeed > 0f && Mathf.Abs(deltaX) > stopDistance && !LedgeCheck.AtLedge(body, deltaX, groundLayers))
+        if (moveSpeed > 0f && HorizontalGapToPlayer() > stopDistance && !LedgeCheck.AtLedge(body, deltaX, groundLayers))
         {
             MoveTowards(player.position);
             return;
@@ -100,6 +111,51 @@ public abstract class AIBase : MonoBehaviour
 
         GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
         player = playerObject != null ? playerObject.transform : null;
+        playerBody = null;
+        if (playerObject != null)
+        {
+            foreach (Collider2D part in playerObject.GetComponents<Collider2D>())
+            {
+                if (part.enabled && !part.isTrigger)
+                {
+                    playerBody = part;
+                    break;
+                }
+            }
+        }
+    }
+
+    // Edge to edge, not centre to centre: redblade is ~7 wide plus a solid sword box ("Damge") reaching ~8 units
+    // in front, so it bumped into the player long before the centres got within stopDistance (2), kept walking
+    // into them and never attacked.
+    private float HorizontalGapToPlayer()
+    {
+        float playerX = playerBody != null ? playerBody.bounds.center.x : player.position.x;
+        float playerHalfWidth = playerBody != null ? playerBody.bounds.extents.x : 0f;
+        Bounds own = SolidBounds();
+        return Mathf.Abs(playerX - own.center.x) - own.extents.x - playerHalfWidth;
+    }
+
+    private readonly System.Collections.Generic.List<Collider2D> attachedColliders = new System.Collections.Generic.List<Collider2D>();
+
+    // All solid colliders on this enemy's body together, child boxes such as redblade's sword included.
+    protected Bounds SolidBounds()
+    {
+        rigidbody2D.GetAttachedColliders(attachedColliders);
+        bool found = false;
+        Bounds bounds = new Bounds(rigidbody2D.position, Vector3.zero);
+        foreach (Collider2D part in attachedColliders)
+        {
+            if (!part.enabled || part.isTrigger)
+            {
+                continue;
+            }
+
+            if (found) bounds.Encapsulate(part.bounds);
+            else bounds = part.bounds;
+            found = true;
+        }
+        return bounds;
     }
 
     private void Patrol()
@@ -124,8 +180,14 @@ public abstract class AIBase : MonoBehaviour
             patrolDirection = -1;
         }
 
-        if (LedgeCheck.AtLedge(body, patrolDirection, groundLayers))
+        if (LedgeCheck.Blocked(body, patrolDirection, groundLayers))
         {
+            // Nowhere to go either way: stand still instead of flipping every physics step.
+            if (LedgeCheck.Blocked(body, -patrolDirection, groundLayers))
+            {
+                StopMoving();
+                return;
+            }
             patrolDirection = -patrolDirection;
         }
 
@@ -161,7 +223,7 @@ public abstract class AIBase : MonoBehaviour
         }
 
         Vector3 scale = transform.localScale;
-        scale.x = Mathf.Abs(scale.x) * (directionX < 0f ? -1f : 1f);
+        scale.x = Mathf.Abs(scale.x) * (directionX < 0f != artFacesLeft ? -1f : 1f);
         transform.localScale = scale;
     }
 
@@ -172,16 +234,16 @@ public abstract class AIBase : MonoBehaviour
 
         yield return new WaitForSeconds(attackWindup);
 
-        if (player != null && SqrDistanceToPlayer() <= detectionRadius * detectionRadius)
+        if (PlayerDetected())
         {
             SpawnProjectile();
         }
 
         yield return new WaitForSeconds(Mathf.Max(0f, shootInterval - attackWindup));
 
+        // The next FixedUpdate sets the animation: clearing it here dropped out of the attack between two swings.
         isAttacking = false;
         attackRoutine = null;
-        SetAnimation(0f, false);
     }
 
     private void CancelAttack()
@@ -195,20 +257,30 @@ public abstract class AIBase : MonoBehaviour
         isAttacking = false;
     }
 
-    private float SqrDistanceToPlayer()
+    // A dead player is deactivated, not destroyed, so null alone kept enemies attacking the body.
+    private bool PlayerDetected()
     {
-        return ((Vector2)player.position - rigidbody2D.position).sqrMagnitude;
+        return player != null && player.gameObject.activeInHierarchy
+            && (((Vector2)player.position - rigidbody2D.position).sqrMagnitude <= detectionRadius * detectionRadius || PlayerInReach());
+    }
+
+    // detectionRadius is measured from the centre, but redblade's sword tip is further out than that
+    // (Level_5: radius 7.8, reach ~8): it pushed the player along without ever noticing them.
+    private bool PlayerInReach()
+    {
+        if (playerBody == null || HorizontalGapToPlayer() > stopDistance)
+        {
+            return false;
+        }
+
+        Bounds own = SolidBounds();
+        return playerBody.bounds.min.y <= own.max.y && playerBody.bounds.max.y >= own.min.y;
     }
 
     private void SetAnimation(float speed, bool attacking)
     {
-        if (animator == null)
-        {
-            return;
-        }
-
-        animator.SetFloat(speedAnimationParameter, speed);
-        animator.SetBool(attackAnimationTrigger, attacking);
+        if (hasSpeedParameter) animator.SetFloat(speedAnimationParameter, speed);
+        if (hasAttackParameter) animator.SetBool(attackAnimationTrigger, attacking);
     }
 
     protected abstract void SpawnProjectile();

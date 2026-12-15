@@ -219,6 +219,7 @@ MonoBehaviour:
   speed: 3
   range: 10
   detectionRadius: 5
+  artFacesLeft: 1
 --- !u!1001 &2552717371093320745
 PrefabInstance:
   m_ObjectHideFlags: 0

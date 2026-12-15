@@ -5,15 +5,23 @@ using UnityEngine.UI;
 
 namespace Script.ManagerGame
 {
-    // Buy items with coins. Lives on the PauseMenu object and opens while the game is paused
-    // (Shop button in the pause menu, or B in a level).
+    // Buy items and permanent upgrades with coins. Lives on the PauseMenu object and opens while the game
+    // is paused (Shop button in the pause menu, or B in a level).
     public class ShopMenu : MonoBehaviour
     {
+        // One row of the shop: what it shows that changes after a purchase.
+        private struct Card
+        {
+            public TextMeshProUGUI Count;
+            public TextMeshProUGUI Price;
+            public Button Buy;
+        }
+
         private GameObject panel;
         private TextMeshProUGUI coinsLabel;
         private TextMeshProUGUI messageLabel;
-        private TextMeshProUGUI[] ownedLabels;
-        private Button[] buyButtons;
+        private Card[] itemCards;
+        private Card[] upgradeCards;
 
         public bool IsOpen => panel != null && panel.activeSelf;
 
@@ -24,42 +32,59 @@ namespace Script.ManagerGame
             backdrop.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.75f);
             panel = backdrop.gameObject;
 
-            RuntimeUI.CreatePanel(panel.transform, Vector2.zero, new Vector2(1000f, 780f), RuntimeUI.PanelTint);
-            RuntimeUI.CreateLabel(panel.transform, "Shop", new Vector2(0f, 320f), new Vector2(600f, 100f), 64f)
+            RuntimeUI.CreatePanel(panel.transform, Vector2.zero, new Vector2(1640f, 880f), RuntimeUI.PanelTint);
+            RuntimeUI.CreateLabel(panel.transform, "Shop", new Vector2(0f, 370f), new Vector2(600f, 100f), 64f)
                 .fontStyle = FontStyles.Bold;
-            RuntimeUI.CreateIcon(panel.transform, RuntimeUI.CoinIcon, new Vector2(-40f, 240f), 52f);
-            coinsLabel = RuntimeUI.CreateLabel(panel.transform, "", new Vector2(70f, 240f), new Vector2(180f, 60f), 42f);
+            RuntimeUI.CreateIcon(panel.transform, RuntimeUI.CoinIcon, new Vector2(-40f, 295f), 52f);
+            coinsLabel = RuntimeUI.CreateLabel(panel.transform, "", new Vector2(70f, 295f), new Vector2(180f, 60f), 42f);
             coinsLabel.alignment = TextAlignmentOptions.Left;
 
-            ownedLabels = new TextMeshProUGUI[Inventory.Items.Length];
-            buyButtons = new Button[Inventory.Items.Length];
-            for (int i = 0; i < Inventory.Items.Length; i++)
+            const float leftX = -400f, rightX = 400f;
+            RuntimeUI.CreateLabel(panel.transform, "Items", new Vector2(leftX, 225f), new Vector2(740f, 50f), 38f);
+            RuntimeUI.CreateLabel(panel.transform, "Upgrades (permanent)", new Vector2(rightX, 225f), new Vector2(740f, 50f), 38f);
+
+            itemCards = new Card[Inventory.Items.Length];
+            for (int i = 0; i < itemCards.Length; i++)
             {
                 Inventory.ItemInfo info = Inventory.Items[i];
                 ItemType item = (ItemType)i;
-                Transform card = RuntimeUI.CreatePanel(panel.transform, new Vector2(0f, 100f - i * 175f),
-                    new Vector2(900f, 150f), RuntimeUI.CardTint).transform;
-
-                RuntimeUI.CreateIcon(card, RuntimeUI.ItemIcon(item), new Vector2(-370f, 0f), 110f);
-                TextMeshProUGUI title = RuntimeUI.CreateLabel(card, info.Name, new Vector2(-90f, 25f), new Vector2(440f, 50f), 38f);
-                TextMeshProUGUI description = RuntimeUI.CreateLabel(card, info.Description + "    Use: " + info.UseKey,
-                    new Vector2(-90f, -25f), new Vector2(440f, 40f), 26f);
-                title.alignment = description.alignment = TextAlignmentOptions.Left;
-                title.color = description.color = RuntimeUI.DarkText;
-                title.fontStyle = FontStyles.Bold;
-
-                ownedLabels[i] = RuntimeUI.CreateLabel(card, "", new Vector2(190f, 0f), new Vector2(120f, 60f), 38f);
-                ownedLabels[i].color = RuntimeUI.DarkText;
-
-                buyButtons[i] = RuntimeUI.CreateButton(card, info.Price.ToString(), new Vector2(340f, 0f),
-                    new Vector2(180f, 84f), () => Buy(item));
-                RuntimeUI.CreateIcon(buyButtons[i].transform, RuntimeUI.CoinIcon, new Vector2(-45f, 0f), 40f);
-                ((RectTransform)buyButtons[i].GetComponentInChildren<TextMeshProUGUI>().transform).offsetMin = new Vector2(60f, 8f);
+                itemCards[i] = CreateCard(new Vector2(leftX, 150f - i * 122f), RuntimeUI.ItemIcon(item), info.Name,
+                    info.Description + "    Use: " + info.UseKey, () => BuyItem(item));
             }
 
-            messageLabel = RuntimeUI.CreateLabel(panel.transform, "", new Vector2(0f, -200f), new Vector2(800f, 60f), 32f);
-            RuntimeUI.CreateButton(panel.transform, "Back", new Vector2(0f, -300f), new Vector2(400f, 80f), onBack);
+            upgradeCards = new Card[Inventory.Upgrades.Length];
+            for (int i = 0; i < upgradeCards.Length; i++)
+            {
+                Inventory.UpgradeInfo info = Inventory.Upgrades[i];
+                UpgradeType upgrade = (UpgradeType)i;
+                upgradeCards[i] = CreateCard(new Vector2(rightX, 150f - i * 122f), RuntimeUI.UpgradeIcon(upgrade), info.Name,
+                    info.Description, () => BuyUpgrade(upgrade));
+            }
+
+            messageLabel = RuntimeUI.CreateLabel(panel.transform, "", new Vector2(0f, -312f), new Vector2(800f, 50f), 32f);
+            RuntimeUI.CreateButton(panel.transform, "Back", new Vector2(0f, -380f), new Vector2(400f, 80f), onBack);
             panel.SetActive(false);
+        }
+
+        private Card CreateCard(Vector2 position, Sprite icon, string heading, string description, UnityAction onBuy)
+        {
+            Transform card = RuntimeUI.CreatePanel(panel.transform, position, new Vector2(740f, 110f), RuntimeUI.CardTint).transform;
+
+            RuntimeUI.CreateIcon(card, icon, new Vector2(-305f, 0f), 80f);
+            TextMeshProUGUI title = RuntimeUI.CreateLabel(card, heading, new Vector2(-85f, 20f), new Vector2(330f, 46f), 34f);
+            TextMeshProUGUI detail = RuntimeUI.CreateLabel(card, description, new Vector2(-85f, -22f), new Vector2(330f, 40f), 22f);
+            title.alignment = detail.alignment = TextAlignmentOptions.Left;
+            title.color = detail.color = RuntimeUI.DarkText;
+            title.fontStyle = FontStyles.Bold;
+
+            TextMeshProUGUI count = RuntimeUI.CreateLabel(card, "", new Vector2(145f, 0f), new Vector2(110f, 60f), 30f);
+            count.color = RuntimeUI.DarkText;
+
+            Button buy = RuntimeUI.CreateButton(card, "", new Vector2(285f, 0f), new Vector2(150f, 80f), onBuy);
+            RuntimeUI.CreateIcon(buy.transform, RuntimeUI.CoinIcon, new Vector2(-40f, 0f), 36f);
+            TextMeshProUGUI price = buy.GetComponentInChildren<TextMeshProUGUI>();
+            ((RectTransform)price.transform).offsetMin = new Vector2(50f, 8f);
+            return new Card { Count = count, Price = price, Buy = buy };
         }
 
         public void Open()
@@ -74,21 +99,52 @@ namespace Script.ManagerGame
             if (panel != null) panel.SetActive(false);
         }
 
-        private void Buy(ItemType item)
+        private void BuyItem(ItemType item)
         {
             string itemName = Inventory.Items[(int)item].Name;
             messageLabel.text = Inventory.Buy(item) ? "Bought " + itemName : "Not enough coins";
             Refresh();
         }
 
+        private void BuyUpgrade(UpgradeType upgrade)
+        {
+            if (!Inventory.BuyUpgrade(upgrade))
+            {
+                messageLabel.text = "Not enough coins";
+                return;
+            }
+
+            // Damage and cooldowns read the level on every use; max HP has to be raised on the live player.
+            if (upgrade == UpgradeType.MaxHealth && Script.Player.PlayerHealth.instance != null)
+            {
+                Script.Player.PlayerHealth.instance.AddMaxHealth(Inventory.HealthPerUpgrade);
+            }
+
+            messageLabel.text = Inventory.Upgrades[(int)upgrade].Name + " is now level " + Inventory.UpgradeLevel(upgrade);
+            Refresh();
+        }
+
         private void Refresh()
         {
             coinsLabel.text = Inventory.Coins.ToString();
-            for (int i = 0; i < ownedLabels.Length; i++)
+            for (int i = 0; i < itemCards.Length; i++)
             {
-                ownedLabels[i].text = "x" + Inventory.Count((ItemType)i);
+                int price = Inventory.Items[i].Price;
+                itemCards[i].Count.text = "x" + Inventory.Count((ItemType)i);
+                itemCards[i].Price.text = price.ToString();
                 // Greyed out instead of letting the click fail.
-                buyButtons[i].interactable = Inventory.Coins >= Inventory.Items[i].Price;
+                itemCards[i].Buy.interactable = Inventory.Coins >= price;
+            }
+
+            for (int i = 0; i < upgradeCards.Length; i++)
+            {
+                UpgradeType upgrade = (UpgradeType)i;
+                int level = Inventory.UpgradeLevel(upgrade);
+                bool maxed = level >= Inventory.MaxUpgradeLevel;
+                int price = Inventory.UpgradePrice(upgrade);
+                upgradeCards[i].Count.text = "Lv " + level + "/" + Inventory.MaxUpgradeLevel;
+                upgradeCards[i].Price.text = maxed ? "MAX" : price.ToString();
+                upgradeCards[i].Buy.interactable = !maxed && Inventory.Coins >= price;
             }
         }
     }

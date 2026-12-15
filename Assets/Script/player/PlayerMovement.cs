@@ -29,6 +29,14 @@ namespace Script.Player
         [Tooltip("Seconds without control after a hurting fall")]
         [SerializeField] private float hurtStunTime = 0.4f;
 
+        [Header("Down slash bounce and knockback")]
+        [Tooltip("Upward speed after a down slash hits an enemy, times a normal jump")]
+        [SerializeField] private float bounceJumpFactor = 0.85f;
+        [Tooltip("Speed away from an enemy that hurt the player, and upwards")]
+        [SerializeField] private Vector2 hurtKnockback = new Vector2(10f, 8f);
+        [SerializeField] private float hurtKnockbackTime = 0.2f;
+        private float knockbackUntil;
+
         [Header("Dash strike (key 1)")]
         [Tooltip("Looks this far left and right for the nearest enemy to dash at")]
         [SerializeField] private float strikeRange = 6f;
@@ -56,7 +64,7 @@ namespace Script.Player
         private const string SpeedParameter = "Speed";
         private const string JumpParameter = "jump";
         private const string SmokeState = "Base Layer.smoke";
-        private const string JumpState = "Base Layer.player_jump_part1";
+        public const string JumpState = "Base Layer.player_jump_part1";
         private const string RunState = "Base Layer.Player_Run";
 
         private float horizontalInput;
@@ -64,6 +72,7 @@ namespace Script.Player
         private bool jumpedSinceLastLanding;
         private float lastGroundedTime;
         private float lastGroundY;
+        private readonly RaycastHit2D[] groundBelow = new RaycastHit2D[1];
         private float stunnedUntil;
         private PlayerHealth health;
         private bool jumpQueued;
@@ -73,6 +82,8 @@ namespace Script.Player
         private Rigidbody2D body;
         private bool dashQueued;
         private bool dashing;
+        public bool IsDashing => dashing;
+        public bool DashUnlocked { get; set; } = true; // WorldPickup takes it away until found
         private float dashDirection;
         private float dashStartX;
         private float activeDashDistance;
@@ -82,7 +93,7 @@ namespace Script.Player
         private Script.PlayerAttack.Attack attack;
         private float dashEndTime;
         private float nextDashTime;
-        public (float left, float total) StrikeCooldown => (Mathf.Max(0f, nextDashTime - Time.time), dashCooldown);
+        public (float left, float total) StrikeCooldown => (Mathf.Max(0f, nextDashTime - Time.time), dashCooldown * Inventory.CooldownScale);
 
         private void Awake()
         {
@@ -156,6 +167,7 @@ namespace Script.Player
         {
             if (PauseMenu.IsPaused)
             {
+                controller.SetWalkingSound(false); // audio ignores timeScale: footsteps ran on under the menu
                 return;
             }
 
@@ -168,7 +180,7 @@ namespace Script.Player
                 jumpQueued = true;
             }
 
-            if (Input.GetKeyDown(KeyCode.Alpha1) && !stunned && !dashing && Time.time >= nextDashTime)
+            if (Input.GetKeyDown(KeyCode.Alpha1) && DashUnlocked && !stunned && !dashing && Time.time >= nextDashTime)
             {
                 dashQueued = true;
             }
@@ -188,6 +200,18 @@ namespace Script.Player
             {
                 lastGroundedTime = Time.time;
                 lastGroundY = body.position.y;
+            }
+            else if (health != null && lastGroundY - body.position.y > safeFallHeight && NothingBelow())
+            {
+                // Bottomless pits (Level_3, Level_5) have no DeathZone: the player fell forever.
+                health.TakeFallDamage(health.CurrentHealth);
+            }
+
+            // Knocked back: the throw runs its course before the player has control again.
+            if (Time.time < knockbackUntil)
+            {
+                dashQueued = false;
+                return;
             }
 
             if (dashQueued)
@@ -219,7 +243,7 @@ namespace Script.Player
 
                 // Time cap so a wall in the way can't keep the dash going forever.
                 dashEndTime = Time.time + 2f * activeDashDistance / activeDashSpeed;
-                nextDashTime = Time.time + dashCooldown;
+                nextDashTime = Time.time + StrikeCooldown.total;
 
                 // Play directly: Idle -> Run needs Grounded, so a mid-air dash would never reach it otherwise.
                 if (animator != null)
@@ -272,6 +296,35 @@ namespace Script.Player
                 jumpBufferedUntil = 0f;
                 controller.TryJump();
             }
+
+            // After the jump, not on key-up: a tap shorter than one physics step must also give the short hop.
+            if (!Input.GetButton("Jump")) controller.CutJump();
+        }
+
+        public bool IsAirborne => !controller.IsGrounded();
+        public float FallSpeed => Mathf.Max(0f, -body.linearVelocity.y);
+
+        // The down slash hit an enemy: spring off it, with the double jump back.
+        public void Bounce()
+        {
+            if (!enabled || dashing) return;
+            controller.Launch(new Vector2(body.linearVelocity.x, controller.JumpSpeed * bounceJumpFactor), true);
+            lastGroundY = body.position.y; // fall damage counts from here, like from any other ground
+        }
+
+        // Hurt by an enemy on that side. Not during a dash strike: it would be thrown off before its slash.
+        public void KnockBack(float sourceX)
+        {
+            if (!enabled || dashing) return;
+            controller.Launch(new Vector2(Mathf.Sign(body.position.x - sourceX) * hurtKnockback.x, hurtKnockback.y), false);
+            knockbackUntil = Time.time + hurtKnockbackTime;
+        }
+
+        private bool NothingBelow()
+        {
+            ContactFilter2D ground = new ContactFilter2D { useTriggers = false };
+            ground.SetLayerMask(LedgeCheck.DefaultGround);
+            return Physics2D.Raycast(body.position, Vector2.down, ground, groundBelow) == 0;
         }
 
         private void HandleJumped(bool fromAir)

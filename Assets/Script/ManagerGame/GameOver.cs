@@ -24,6 +24,9 @@ namespace Script.ManagerGame
                 checkpointTemplate = template.gameObject;
                 checkpointTemplate.SetActive(false);
             }
+
+            // Level_4 was saved with the menu switched on, so it covered the screen from the start.
+            if (gameOverUI != null && gameOverUI != gameObject) gameOverUI.SetActive(false);
         }
 
         public void gameOver()
@@ -61,6 +64,7 @@ namespace Script.ManagerGame
         public void Restart()
         {
             Checkpoint.Clear();
+            ExperienceManager.RestoreLevelStart();
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 

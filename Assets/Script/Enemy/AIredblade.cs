@@ -9,8 +9,14 @@ public class AIredblade : AIBase
             return;
         }
 
-        Vector2 direction = ((Vector2)player.position - (Vector2)transform.position).normalized;
+        // From the front edge (sword tip included): from the centre the short-lived slash (0.15 s) used up its
+        // flight inside redblade's own body and faded before it reached a player standing at stopDistance.
+        Bounds bounds = SolidBounds();
+        Vector2 origin = new Vector2(bounds.center.x + Mathf.Sign(player.position.x - transform.position.x) * bounds.extents.x,
+            transform.position.y);
+
+        Vector2 direction = ((Vector2)player.position - origin).normalized;
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-        Instantiate(bulletPrefab, transform.position, Quaternion.Euler(0f, 0f, angle));
+        Instantiate(bulletPrefab, origin, Quaternion.Euler(0f, 0f, angle));
     }
 }

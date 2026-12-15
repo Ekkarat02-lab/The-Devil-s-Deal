@@ -14,7 +14,7 @@ namespace Script.Player
         [Header("Attack For Enemy")]
         public float minDamageInEnemy = 10.0f;
         public float maxDamageInEnemy = 20.0f;
-        [Tooltip("Seconds between hits while the player keeps touching an enemy")]
+        [Tooltip("Seconds the player can't be hurt by enemies again after a hit")]
         public float contactDamageCooldown = 1.0f;
         private float nextContactDamageTime;
 
@@ -24,6 +24,8 @@ namespace Script.Player
         public Slider healthSlider;
 
         private int currentHealth;
+        public int CurrentHealth => currentHealth;
+        public int MaxHealth => initialHealth;
 
         [Header("GameOver")]
         public GameOver gameOverManager;
@@ -57,12 +59,23 @@ namespace Script.Player
             {
                 gameOverManager = FindAnyObjectByType<GameOver>(FindObjectsInactive.Include);
             }
+            // Vitality upgrades bought earlier in the run; levels add theirs through LevelUp.
+            initialHealth += Inventory.UpgradeLevel(UpgradeType.MaxHealth) * Inventory.HealthPerUpgrade;
             currentHealth = initialHealth;
             if (healthSlider != null)
             {
                 healthSlider.maxValue = initialHealth;
                 healthSlider.value = initialHealth;
             }
+            UpdateHealthText();
+        }
+
+        // Vitality bought in the shop mid-level: the new max HP comes filled.
+        public void AddMaxHealth(int amount)
+        {
+            initialHealth += amount;
+            if (!deathAnimationPlayed) currentHealth += amount;
+            if (healthSlider != null) healthSlider.maxValue = initialHealth;
             UpdateHealthText();
         }
 
@@ -118,7 +131,7 @@ namespace Script.Player
             }
             else if (other.gameObject.CompareTag("Enemy"))
             {
-                HitByEnemy();
+                HitByEnemy(other.transform);
             }
             else if (other.gameObject.CompareTag("DeathZone"))
             {
@@ -133,34 +146,47 @@ namespace Script.Player
         {
             if (other.CompareTag("Enemy"))
             {
-                HitByEnemy();
+                HitByEnemy(other.transform);
             }
         }
 
         // Enter only fires on first contact, so an enemy pressed against the player dealt damage once.
-        // Stay repeats the hit every contactDamageCooldown seconds; Enter (new contact, bullets) always hits.
+        // Stay hits again once the player can be hurt again (HitByEnemy checks).
         private void OnCollisionStay2D(Collision2D other)
         {
-            if (other.gameObject.CompareTag("Enemy") && Time.time >= nextContactDamageTime)
+            if (other.gameObject.CompareTag("Enemy"))
             {
-                HitByEnemy();
+                HitByEnemy(other.transform);
             }
         }
 
         private void OnTriggerStay2D(Collider2D other)
         {
-            if (other.CompareTag("Enemy") && Time.time >= nextContactDamageTime)
+            if (other.CompareTag("Enemy"))
             {
-                HitByEnemy();
+                HitByEnemy(other.transform);
             }
         }
 
-        private void HitByEnemy()
+        private void HitByEnemy(Transform source)
         {
+            if (Time.time < nextContactDamageTime || currentHealth <= 0)
+            {
+                return;
+            }
+
             TakeDamage(Random.Range(minDamageInEnemy, maxDamageInEnemy));
             nextContactDamageTime = Time.time + contactDamageCooldown;
             UpdateHealthText();
             Script.player.CameraFollow.Shake(0.2f, 0.2f);
+            if (currentHealth <= 0)
+            {
+                return;
+            }
+
+            // Blinks for as long as the player can't be hurt again (one blink = 0.2 s).
+            Flash(Mathf.CeilToInt(contactDamageCooldown / 0.2f));
+            if (TryGetComponent(out PlayerMovement movement)) movement.KnockBack(source.position.x);
         }
 
         // Called by PlayerMovement when a landing is higher than its safe fall height.
@@ -176,18 +202,7 @@ namespace Script.Player
             Script.player.CameraFollow.Shake(0.25f, 0.3f);
 
             // No hurt animation clip exists, so "hurt" is a red flash plus blood.
-            if (spriteRenderer == null)
-            {
-                spriteRenderer = GetComponent<SpriteRenderer>();
-            }
-            if (spriteRenderer != null)
-            {
-                if (flashRoutine != null)
-                {
-                    StopCoroutine(flashRoutine);
-                }
-                flashRoutine = StartCoroutine(HurtFlash());
-            }
+            Flash(hurtFlashCount);
 
             if (bloodEffect == null)
             {
@@ -196,9 +211,27 @@ namespace Script.Player
             bloodEffect.Play();
         }
 
-        private IEnumerator HurtFlash()
+        private void Flash(int count)
         {
-            for (int i = 0; i < hurtFlashCount; i++)
+            if (spriteRenderer == null)
+            {
+                spriteRenderer = GetComponent<SpriteRenderer>();
+            }
+            if (spriteRenderer == null)
+            {
+                return;
+            }
+
+            if (flashRoutine != null)
+            {
+                StopCoroutine(flashRoutine);
+            }
+            flashRoutine = StartCoroutine(HurtFlash(count));
+        }
+
+        private IEnumerator HurtFlash(int count)
+        {
+            for (int i = 0; i < count; i++)
             {
                 spriteRenderer.color = hurtFlashColor;
                 yield return new WaitForSeconds(0.1f);
@@ -284,7 +317,8 @@ namespace Script.Player
         public void LevelUp()
         {
             initialHealth += 50;
-            currentHealth = initialHealth;
+            // A wave slash can still kill after the player died: that must not refill a dead player.
+            if (!deathAnimationPlayed) currentHealth = initialHealth;
             if (healthSlider != null)
             {
                 healthSlider.maxValue = initialHealth;

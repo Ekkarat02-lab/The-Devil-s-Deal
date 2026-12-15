@@ -9,7 +9,8 @@ namespace Script.player
         [Header("Movement Parameters")]
         [SerializeField] private float jumpForce = 400f;
         [Range(0f, 0.3f)] [SerializeField] private float movementSmoothing = 0.05f;
-        [SerializeField] private bool airControl = false;
+        [Tooltip("Letting go of jump while rising keeps this much of the upward speed: a tap is a hop, holding is a full jump")]
+        [Range(0f, 1f)] [SerializeField] private float jumpCutFactor = 0.45f;
 
         [Header("Ground Check")]
         [SerializeField] private LayerMask whatIsGround;
@@ -36,8 +37,11 @@ namespace Script.player
         private bool grounded;
         private bool awaitingTakeoff;
         private int currentDoubleJumps;
+        public bool DoubleJumpUnlocked { get; set; } = true; // WorldPickup takes it away until found
         private float lastGroundedTime = float.NegativeInfinity;
         private bool groundJumpAvailable;
+        private bool jumpRising;
+        public float JumpSpeed => jumpForce * Time.fixedDeltaTime / rigidbody2D.mass;
         private readonly Collider2D[] groundHits = new Collider2D[32];
         private ContactFilter2D groundFilter;
 
@@ -55,8 +59,14 @@ namespace Script.player
         // the seams; zero friction also stops the player sticking to walls when pushing into them in the air.
         private void SmoothBodyCollider()
         {
-            PhysicsMaterial2D noFriction = new PhysicsMaterial2D("PlayerNoFriction") { friction = 0f, bounciness = 0f };
-            foreach (BoxCollider2D box in GetComponents<BoxCollider2D>())
+            SmoothBoxColliders(GetComponents<BoxCollider2D>(), colliderEdgeRadius);
+        }
+
+        // Also used by enemies (EnemyRecieveDamage), whose box bodies caught on the same seams.
+        public static void SmoothBoxColliders(BoxCollider2D[] boxes, float edgeRadius)
+        {
+            PhysicsMaterial2D noFriction = new PhysicsMaterial2D("NoFriction") { friction = 0f, bounciness = 0f };
+            foreach (BoxCollider2D box in boxes)
             {
                 if (box.isTrigger)
                 {
@@ -64,7 +74,7 @@ namespace Script.player
                 }
 
                 // edgeRadius grows the box outwards, so shrink it by the same amount to keep the outer size.
-                float radius = Mathf.Min(colliderEdgeRadius, box.size.x * 0.25f, box.size.y * 0.25f);
+                float radius = Mathf.Min(edgeRadius, box.size.x * 0.25f, box.size.y * 0.25f);
                 box.size -= Vector2.one * (2f * radius);
                 box.edgeRadius = radius;
                 box.sharedMaterial = noFriction;
@@ -111,16 +121,14 @@ namespace Script.player
                 crouch = true;
             }
 
-            if (grounded || airControl)
-            {
-                float smoothedHorizontalSpeed = Mathf.SmoothDamp(
-                    rigidbody2D.linearVelocity.x,
-                    horizontalInput,
-                    ref horizontalVelocity,
-                    movementSmoothing);
+            // Same on the ground and in the air: full control over where a jump lands.
+            float smoothedHorizontalSpeed = Mathf.SmoothDamp(
+                rigidbody2D.linearVelocity.x,
+                horizontalInput,
+                ref horizontalVelocity,
+                movementSmoothing);
 
-                rigidbody2D.linearVelocity = new Vector2(smoothedHorizontalSpeed, rigidbody2D.linearVelocity.y);
-            }
+            rigidbody2D.linearVelocity = new Vector2(smoothedHorizontalSpeed, rigidbody2D.linearVelocity.y);
         }
 
         public void Move(float horizontalInput, bool crouch, bool jump)
@@ -148,7 +156,7 @@ namespace Script.player
                 return true;
             }
 
-            if (currentDoubleJumps >= maxDoubleJumps)
+            if (!DoubleJumpUnlocked || currentDoubleJumps >= maxDoubleJumps)
             {
                 return false;
             }
@@ -183,8 +191,33 @@ namespace Script.player
 
         private void PerformJump()
         {
-            rigidbody2D.linearVelocity = new Vector2(rigidbody2D.linearVelocity.x, 0f);
-            rigidbody2D.AddForce(Vector2.up * jumpForce);
+            // The speed jumpForce gives in one physics step, set directly so CutJump can shorten it in the same step.
+            rigidbody2D.linearVelocity = new Vector2(rigidbody2D.linearVelocity.x, JumpSpeed);
+            jumpRising = true;
+        }
+
+        // Call every physics step while jump is not held. Works once per jump, and never on a bounce or knockback.
+        public void CutJump()
+        {
+            if (!jumpRising)
+            {
+                return;
+            }
+
+            jumpRising = false;
+            if (rigidbody2D.linearVelocity.y > 0f)
+            {
+                rigidbody2D.linearVelocity = new Vector2(rigidbody2D.linearVelocity.x, rigidbody2D.linearVelocity.y * jumpCutFactor);
+            }
+        }
+
+        // Thrown by something other than a jump: the down slash's bounce, an enemy's hit.
+        public void Launch(Vector2 velocity, bool refreshDoubleJump)
+        {
+            rigidbody2D.linearVelocity = velocity;
+            horizontalVelocity = 0f;
+            jumpRising = false;
+            if (refreshDoubleJump) currentDoubleJumps = 0;
         }
     }
 }
