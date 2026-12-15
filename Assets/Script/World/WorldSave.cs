@@ -1,0 +1,106 @@
+using Script.ManagerGame;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Script.World
+{
+    // Progress in World_1, kept after the game is closed: abilities, doors, walls, bosses, checkpoints, coins and level.
+    // Its own slot, so starting Level_1 again never overwrites it (the levels' save is in ExperienceManager).
+    // Saved at checkpoints, pickups, gates, broken walls and dead bosses, always everything at once: what was killed
+    // and earned after that is forgotten together, so quitting can't be used to collect the same coins twice.
+    // Objects are remembered by name and position: moving one in the scene makes old saves forget it.
+    public static class WorldSave
+    {
+        public const string SceneName = "World_1";
+        private const string StatsPrefix = "world.";
+        private const string ProgressKey = "world.progress";
+        private const string TimeKey = "world.time";
+        private const string DeathsKey = "world.deaths";
+
+        // Only a game started from the Main Menu is saved: pressing Play in World_1 in the Editor is a fresh test run
+        // that leaves the real save alone.
+        private static bool active;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnPlay()
+        {
+            active = false;
+            StartCounting(0f, 0);
+        }
+
+        // For the end screen. Going back to an earlier save doesn't turn these back: the time was played, the deaths happened.
+        public static int Deaths { get; private set; }
+        public static float PlayTime => earlierTime + Time.time - startedAt; // Time.time stands still while paused
+        private static float earlierTime;
+        private static float startedAt;
+
+        private static void StartCounting(float time, int deaths)
+        {
+            earlierTime = time;
+            startedAt = Time.time;
+            Deaths = deaths;
+        }
+
+        public static void CountDeath()
+        {
+            if (SceneManager.GetActiveScene().name != SceneName) return;
+            Deaths++;
+            if (active) SaveCounters();
+        }
+
+        private static void SaveCounters()
+        {
+            PlayerPrefs.SetFloat(TimeKey, PlayTime);
+            PlayerPrefs.SetInt(DeathsKey, Deaths);
+            PlayerPrefs.Save();
+        }
+
+        public static bool Exists => PlayerPrefs.HasKey(ProgressKey);
+
+        public static void StartNew()
+        {
+            PlayerPrefs.DeleteKey(ProgressKey);
+            active = true;
+            StartCounting(0f, 0);
+            RestoreLast();
+            SceneManager.LoadScene(SceneName);
+        }
+
+        public static void Continue()
+        {
+            active = true;
+            StartCounting(PlayerPrefs.GetFloat(TimeKey, 0f), PlayerPrefs.GetInt(DeathsKey, 0));
+            RestoreLast();
+            SceneManager.LoadScene(SceneName);
+        }
+
+        // Call before loading the scene: back to the last save, or to the very beginning without one.
+        public static void RestoreLast()
+        {
+            if (active && Exists)
+            {
+                ExperienceManager.LoadStats(StatsPrefix);
+                Checkpoint.Load(SceneName, PlayerPrefs.GetString(ProgressKey));
+            }
+            else
+            {
+                ExperienceManager.ResetStats();
+                Checkpoint.Clear();
+            }
+        }
+
+        // Returns whether it was saved, so the caller can tell the player.
+        public static bool Save()
+        {
+            if (!active || SceneManager.GetActiveScene().name != SceneName)
+            {
+                return false;
+            }
+
+            ExperienceManager.SaveStats(StatsPrefix);
+            PlayerPrefs.SetString(ProgressKey, Checkpoint.ToJson());
+            SaveCounters();
+            return true;
+        }
+    }
+}

@@ -1,12 +1,13 @@
 using System.Collections.Generic;
 using Script.Enemy;
+using Script.World;
 using UnityEngine;
 
 namespace Script.PlayerAttack
 {
     // Skill 3: a slash wave that grows while flying forward and passes through enemies.
     // It hits each enemy it overlaps every tickInterval, and every hit on the same enemy hits harder:
-    // x2, x4, x6, x8 (then stays at x8).
+    // x2, x4, x6, x8 (then stays at x8). Bosses always take x2: two waves used to skip half the fight.
     // Added at runtime by Attack onto a copy of the normal HitArea prefab.
     public class GrowingSlash : MonoBehaviour
     {
@@ -18,6 +19,7 @@ namespace Script.PlayerAttack
         public float tickInterval = 0.25f;
         public float multiplierStep = 2f;
         public float maxMultiplier = 8f;
+        public float bossMaxMultiplier = 2f;
 
         private readonly Dictionary<EnemyRecieveDamage, int> hitCounts = new Dictionary<EnemyRecieveDamage, int>();
         private readonly Dictionary<EnemyRecieveDamage, float> nextHitTimes = new Dictionary<EnemyRecieveDamage, float>();
@@ -67,7 +69,7 @@ namespace Script.PlayerAttack
             hitCounts[enemy] = hits;
             nextHitTimes[enemy] = Time.time + tickInterval;
 
-            float multiplier = Mathf.Min(hits * multiplierStep, maxMultiplier);
+            float multiplier = Mathf.Min(hits * multiplierStep, enemy.GetComponent<Boss>() != null ? bossMaxMultiplier : maxMultiplier);
             enemy.DealDamage(Random.Range(minDamage, maxDamage) * multiplier, multiplier >= 4f);
             Script.player.CameraFollow.Shake(0.1f, 0.05f * Mathf.Min(hits, 4));
         }

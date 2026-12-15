@@ -101,6 +101,60 @@ namespace Script.ManagerGame
             ".......oo...",
         };
 
+        // Spring Boots charm.
+        private static readonly string[] BootRows =
+        {
+            "..oooo......",
+            "..occo......",
+            "..occo......",
+            "..occo......",
+            "..occooo....",
+            "..occccco...",
+            "..occcccco..",
+            "..oooooooo..",
+            "...ogoogo...",
+            "....ogogo...",
+            "...ogoogo...",
+            "...oooooo...",
+        };
+
+        // Iron Skin charm.
+        private static readonly string[] ShieldRows =
+        {
+            ".oooooooooo.",
+            ".ogghoohggo.",
+            ".ogghoohggo.",
+            ".ogghoohggo.",
+            ".ohhhoohhho.",
+            ".oooooooooo.",
+            ".ogghoohggo.",
+            "..oghoohgo..",
+            "..oghoohgo..",
+            "...ohoohgo..",
+            "....ooooo...",
+            ".....oo.....",
+        };
+
+        // Bloodthirst charm.
+        private static readonly string[] DropRows =
+        {
+            ".....oo.....",
+            ".....oo.....",
+            "....orro....",
+            "....orro....",
+            "...orrrro...",
+            "...ohrrro...",
+            "..ohrrrrro..",
+            "..ohrrrrro..",
+            "..orrrrrro..",
+            "..orrrrrro..",
+            "...orrrro...",
+            "....oooo....",
+        };
+
+        private static Sprite boot;
+        private static Sprite shield;
+        private static Sprite drop;
         private static Sprite stone;
         private static Sprite clover;
         private static Sprite bottle;
@@ -115,6 +169,14 @@ namespace Script.ManagerGame
             UpgradeType.Damage => sword != null ? sword : sword = PixelSprite(SwordRows, 0f),
             UpgradeType.Cooldown => hourglass != null ? hourglass : hourglass = PixelSprite(HourglassRows, 0f),
             _ => clover != null ? clover : clover = PixelSprite(CloverRows, 0f),
+        };
+
+        public static Sprite CharmIcon(CharmType charm) => charm switch
+        {
+            CharmType.LongBlade => UpgradeIcon(UpgradeType.Damage),
+            CharmType.SpringBoots => boot != null ? boot : boot = PixelSprite(BootRows, 0f),
+            CharmType.IronSkin => shield != null ? shield : shield = PixelSprite(ShieldRows, 0f),
+            _ => drop != null ? drop : drop = PixelSprite(DropRows, 0f),
         };
 
         // 9-sliced: any size keeps a thin outline and rounded corners.
@@ -138,6 +200,7 @@ namespace Script.ManagerGame
             'g' => new Color32(0xc8, 0xd8, 0xe0, 0xff), // glass
             'h' => new Color32(0xff, 0xe9, 0xa0, 0xff), // shine
             'p' => new Color32(0xe8, 0x76, 0x1a, 0xff), // potion
+            'r' => new Color32(0xc8, 0x1e, 0x1e, 0xff), // blood
             'v' => new Color32(0x4c, 0xb0, 0x3a, 0xff), // clover leaf
             _ => new Color32(0, 0, 0, 0),
         };

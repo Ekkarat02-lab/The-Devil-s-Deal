@@ -97,6 +97,7 @@ namespace Script.Player
         {
             if (animator != null) animator.SetTrigger("Death");
             deathAnimationPlayed = true;
+            Script.World.WorldSave.CountDeath();
 
             // The body stays for the 1 s death animation: without this it could still walk, dash-strike,
             // slash and pick up potions while dead. Disabling also ends a dash; stop its speed too.
@@ -176,7 +177,8 @@ namespace Script.Player
             }
 
             TakeDamage(Random.Range(minDamageInEnemy, maxDamageInEnemy));
-            nextContactDamageTime = Time.time + contactDamageCooldown;
+            float safeTime = contactDamageCooldown * Charms.SafeTimeScale;
+            nextContactDamageTime = Time.time + safeTime;
             UpdateHealthText();
             Script.player.CameraFollow.Shake(0.2f, 0.2f);
             if (currentHealth <= 0)
@@ -185,7 +187,7 @@ namespace Script.Player
             }
 
             // Blinks for as long as the player can't be hurt again (one blink = 0.2 s).
-            Flash(Mathf.CeilToInt(contactDamageCooldown / 0.2f));
+            Flash(Mathf.CeilToInt(safeTime / 0.2f));
             if (TryGetComponent(out PlayerMovement movement)) movement.KnockBack(source.position.x);
         }
 
@@ -288,7 +290,7 @@ namespace Script.Player
 
         public bool IsDead => deathAnimationPlayed;
 
-        // Health potion from the inventory. False (so the potion is kept) at full health or when dead.
+        // Health potion from the inventory, or a kill with the Bloodthirst charm. False (so the potion is kept) at full health or when dead.
         public bool HealFromPotion(int amount)
         {
             if (deathAnimationPlayed || currentHealth >= initialHealth)

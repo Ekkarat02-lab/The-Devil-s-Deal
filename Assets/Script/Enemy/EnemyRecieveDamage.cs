@@ -128,6 +128,7 @@ namespace Script.Enemy
             float reward = Script.ManagerGame.Combo.RewardMultiplier;
             ExperienceManager.Instance?.AddExperience(Mathf.RoundToInt(expAmount * reward));
             Script.ManagerGame.Inventory.AddCoins(Mathf.RoundToInt(coinAmount * reward));
+            if (Script.ManagerGame.Charms.HealPerKill > 0) Script.Player.PlayerHealth.instance?.HealFromPotion(Script.ManagerGame.Charms.HealPerKill);
             if (GetComponent<AIenemy>() != null && gameObject.name.StartsWith("Devil"))
                 ExperienceManager.Instance?.DefeatBoss();
             if (dropPrefab != null && Random.value < dropChance)

@@ -25,6 +25,7 @@ namespace Script.World
             }
 
             Checkpoint.RecordKill(id);
+            WorldSave.Save();
             Script.player.CameraFollow.Shake(0.3f, 0.25f);
             gameObject.SetActive(false);
         }

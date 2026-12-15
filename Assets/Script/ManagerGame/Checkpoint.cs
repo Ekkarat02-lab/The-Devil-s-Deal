@@ -72,9 +72,12 @@ namespace Script.ManagerGame
 
             // The player's own position, not the checkpoint pivot, so it never respawns inside the ground.
             reached[number] = other.transform.position;
+            selected = number; // where a saved game continues
+            bool saved = Script.World.WorldSave.Save();
 
             if (firstTime)
             {
+                if (saved && other.TryGetComponent(out Script.Player.PlayerHUD hud)) hud.ShowMessage("<size=60%>Progress saved</size>", 2f);
                 ShowReached();
                 StartCoroutine(Pop());
                 if (reachedSound != null)
@@ -87,11 +90,13 @@ namespace Script.ManagerGame
         // After a respawn the scene is fresh, so re-tint the checkpoints already reached (quietly, no pop/sound).
         private void Start()
         {
-            if (savedScene == gameObject.scene.name && reached.ContainsKey(number))
+            if (IsReached)
             {
                 ShowReached();
             }
         }
+
+        public bool IsReached => savedScene == gameObject.scene.name && reached.ContainsKey(number);
 
         private void ShowReached()
         {
@@ -122,6 +127,35 @@ namespace Script.ManagerGame
         public static void Select(int checkpointNumber)
         {
             selected = checkpointNumber;
+        }
+
+        // World_1's save (WorldSave).
+        [System.Serializable]
+        private class Progress
+        {
+            public int selected;
+            public List<int> numbers;
+            public List<Vector3> positions;
+            public List<string> removed;
+        }
+
+        public static string ToJson() => JsonUtility.ToJson(new Progress
+        {
+            selected = selected,
+            numbers = new List<int>(reached.Keys),
+            positions = new List<Vector3>(reached.Values),
+            removed = new List<string>(removed)
+        });
+
+        // Call before loading that scene.
+        public static void Load(string sceneName, string json)
+        {
+            Progress progress = JsonUtility.FromJson<Progress>(json);
+            Clear();
+            savedScene = sceneName; // even without a checkpoint reached, or the scene load would clear the rest
+            selected = progress.selected;
+            for (int i = 0; i < progress.numbers.Count; i++) reached[progress.numbers[i]] = progress.positions[i];
+            removed.UnionWith(progress.removed);
         }
 
         public static void Clear()

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Script.World;
 
 public class ExperienceManager : MonoBehaviour
 {
@@ -43,16 +44,13 @@ public class ExperienceManager : MonoBehaviour
         // Back at the Main Menu (build index 0) = new game: drop the old run's level, EXP and Victory banner.
         if (scene.buildIndex == 0)
         {
-            Level = 1;
-            Experience = 0;
-            ExperienceRequired = 100;
             GameWon = false;
-            Script.ManagerGame.Inventory.Reset();
+            ResetStats();
             savedLevelIndex = 0;
         }
         // Only on entering a level: reloads of the same one (checkpoint respawn, Restart) keep the save as
-        // the stats the level was entered with, which Restart and Continue go back to.
-        else if (scene.buildIndex > 0 && scene.buildIndex != savedLevelIndex)
+        // the stats the level was entered with, which Restart and Continue go back to. World_1 has its own save.
+        else if (scene.buildIndex > 0 && scene.buildIndex != savedLevelIndex && scene.name != WorldSave.SceneName)
         {
             SaveGame(scene.buildIndex);
             savedLevelIndex = scene.buildIndex;
@@ -62,21 +60,68 @@ public class ExperienceManager : MonoBehaviour
     private int savedLevelIndex = -1;
 
     // Save = the level just entered plus the stats the player entered it with; Continue on the Main Menu restores it.
-    private const string SaveSceneKey = "save.scene";
-    private const string SaveLevelKey = "save.level";
-    private const string SaveExperienceKey = "save.experience";
-    private const string SaveRequiredKey = "save.required";
+    // The prefix keeps these apart from World_1's own save of the same values (WorldSave).
+    private const string LevelsPrefix = "save.";
+    private const string SaveSceneKey = LevelsPrefix + "scene";
 
-    public static bool HasSavedGame => PlayerPrefs.HasKey(SaveSceneKey);
+    // Saves made before World_1 had its own could point at it: not a level to continue.
+    public static bool HasSavedGame => PlayerPrefs.HasKey(SaveSceneKey) &&
+        PlayerPrefs.GetInt(SaveSceneKey) != SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/" + WorldSave.SceneName + ".unity");
 
     private void SaveGame(int sceneIndex)
     {
         PlayerPrefs.SetInt(SaveSceneKey, sceneIndex);
-        PlayerPrefs.SetInt(SaveLevelKey, Level);
-        PlayerPrefs.SetInt(SaveExperienceKey, Experience);
-        PlayerPrefs.SetInt(SaveRequiredKey, ExperienceRequired);
-        Script.ManagerGame.Inventory.Save();
+        SaveStats(LevelsPrefix);
+        SaveStats(PrefixOf(sceneIndex));
+        PlayerPrefs.SetInt(ReachedKey, Mathf.Max(LevelReached, sceneIndex));
         PlayerPrefs.Save(); // write now: a crash or Alt+F4 would otherwise lose it
+    }
+
+    // Level select. Levels are numbered by their place in Build Settings: after the Main Menu, before World_1.
+    private const string ReachedKey = "levels.reached";
+    private static string PrefixOf(int level) => "level." + level + ".";
+
+    public static int LevelCount
+    {
+        get
+        {
+            int world = SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/" + WorldSave.SceneName + ".unity");
+            return (world > 0 ? world : SceneManager.sceneCountInBuildSettings) - 1;
+        }
+    }
+
+    // The furthest level entered, or LevelCount + 1 once the last one is won.
+    public static int LevelReached => PlayerPrefs.GetInt(ReachedKey, 1);
+
+    public static int StartLevelOf(int level) => level == 1 ? 1 : PlayerPrefs.GetInt(PrefixOf(level) + "level", 1);
+
+    // A Continue save made before the level select: unlock the levels it had passed, with its stats, before a new game
+    // overwrites it. Call on the Main Menu.
+    public static void UpgradeOldSave()
+    {
+        if (!HasSavedGame || PlayerPrefs.HasKey(ReachedKey)) return;
+
+        int reached = Mathf.Clamp(PlayerPrefs.GetInt(SaveSceneKey), 1, LevelCount);
+        LoadStats(LevelsPrefix);
+        for (int level = 2; level <= reached; level++) SaveStats(PrefixOf(level));
+        ResetStats();
+        PlayerPrefs.SetInt(ReachedKey, reached);
+        PlayerPrefs.Save();
+    }
+
+    public static void PlayLevel(int level)
+    {
+        if (level == 1) ResetStats(); // the same as PLAY
+        else LoadStats(PrefixOf(level)); // what it was last entered with
+        SceneManager.LoadScene(level);
+    }
+
+    public static void SaveStats(string prefix)
+    {
+        PlayerPrefs.SetInt(prefix + "level", Instance.Level);
+        PlayerPrefs.SetInt(prefix + "experience", Instance.Experience);
+        PlayerPrefs.SetInt(prefix + "required", Instance.ExperienceRequired);
+        Script.ManagerGame.Inventory.Save(prefix);
     }
 
     public static void ContinueSavedGame()
@@ -86,13 +131,7 @@ public class ExperienceManager : MonoBehaviour
             return;
         }
 
-        // At a fresh start the menu has no ExperienceManager yet (levels bring their own), so make the one that persists.
-        if (Instance == null)
-        {
-            new GameObject("ExperienceManager").AddComponent<ExperienceManager>();
-        }
-
-        LoadSavedStats();
+        LoadStats(LevelsPrefix);
 
         int sceneIndex = PlayerPrefs.GetInt(SaveSceneKey, 1);
         if (sceneIndex <= 0 || sceneIndex >= SceneManager.sceneCountInBuildSettings)
@@ -102,12 +141,29 @@ public class ExperienceManager : MonoBehaviour
         SceneManager.LoadScene(sceneIndex);
     }
 
-    private static void LoadSavedStats()
+    public static void LoadStats(string prefix)
     {
-        Instance.Level = PlayerPrefs.GetInt(SaveLevelKey, 1);
-        Instance.Experience = PlayerPrefs.GetInt(SaveExperienceKey, 0);
-        Instance.ExperienceRequired = PlayerPrefs.GetInt(SaveRequiredKey, 100);
-        Script.ManagerGame.Inventory.Load();
+        // At a fresh start the menu has no ExperienceManager yet (levels bring their own), so make the one that persists.
+        if (Instance == null)
+        {
+            new GameObject("ExperienceManager").AddComponent<ExperienceManager>();
+        }
+
+        Instance.Level = PlayerPrefs.GetInt(prefix + "level", 1);
+        Instance.Experience = PlayerPrefs.GetInt(prefix + "experience", 0);
+        Instance.ExperienceRequired = PlayerPrefs.GetInt(prefix + "required", 100);
+        Script.ManagerGame.Inventory.Load(prefix);
+    }
+
+    public static void ResetStats()
+    {
+        if (Instance != null)
+        {
+            Instance.Level = 1;
+            Instance.Experience = 0;
+            Instance.ExperienceRequired = 100;
+        }
+        Script.ManagerGame.Inventory.Reset();
     }
 
     // Restart brings every enemy back; keeping the coins and EXP they gave would let a run farm them forever.
@@ -115,9 +171,13 @@ public class ExperienceManager : MonoBehaviour
     public static void RestoreLevelStart()
     {
         if (Instance != null) Instance.GameWon = false; // the boss is back, so the Victory banner must go
-        if (Instance != null && PlayerPrefs.GetInt(SaveSceneKey, -1) == SceneManager.GetActiveScene().buildIndex)
+        if (SceneManager.GetActiveScene().name == WorldSave.SceneName)
         {
-            LoadSavedStats();
+            WorldSave.RestoreLast(); // a whole map is too much to lose to one click: back to the last save instead
+        }
+        else if (Instance != null && PlayerPrefs.GetInt(SaveSceneKey, -1) == SceneManager.GetActiveScene().buildIndex)
+        {
+            LoadStats(LevelsPrefix);
         }
     }
 
@@ -139,5 +199,11 @@ public class ExperienceManager : MonoBehaviour
         // The last level is the one without an exit; its place in Build Settings no longer says so (World_1 comes after it).
         if (FindAnyObjectByType<Script.ManagerGame.NextScenes>() == null)
             GameWon = true;
+
+        if (SceneManager.GetActiveScene().buildIndex == LevelCount)
+        {
+            PlayerPrefs.SetInt(ReachedKey, LevelCount + 1);
+            PlayerPrefs.Save();
+        }
     }
 }

@@ -88,6 +88,7 @@ Animator:
   m_WriteDefaultValuesOnDisable: 0
 --- !u!212 &6269514126303233392
 SpriteRenderer:
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -105,6 +106,9 @@ SpriteRenderer:
   m_RayTraceProcedural: 0
   m_RayTracingAccelStructBuildFlagsOverride: 0
   m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -126,9 +130,11 @@ SpriteRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 132002479
   m_SortingLayer: 8
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   m_Sprite: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -138,8 +144,8 @@ SpriteRenderer:
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 0
-  m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!1 &6104053943286131287
 GameObject:
   m_ObjectHideFlags: 0
@@ -219,6 +225,7 @@ Transform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &7087947435169783477
 SpriteRenderer:
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -236,6 +243,9 @@ SpriteRenderer:
   m_RayTraceProcedural: 0
   m_RayTracingAccelStructBuildFlagsOverride: 0
   m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -257,9 +267,11 @@ SpriteRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 132002479
   m_SortingLayer: 8
   m_SortingOrder: 1
+  m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 2a40fec60d0c30b4bae6ba70663a67ed, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -269,8 +281,8 @@ SpriteRenderer:
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
-  m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!82 &1735257677570103931
 AudioSource:
   m_ObjectHideFlags: 0
@@ -281,7 +293,7 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: 66b7341b54a5f5f48891e6bcf33b2f93, type: 3}
+  m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 66b7341b54a5f5f48891e6bcf33b2f93, type: 3}
   m_PlayOnAwake: 1
   m_Volume: 1
@@ -378,7 +390,7 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: 9e70434e70e4fbc47998770aefaab16b, type: 3}
+  m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 9e70434e70e4fbc47998770aefaab16b, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 1
@@ -535,7 +547,7 @@ BoxCollider2D:
   m_EdgeRadius: 0
 --- !u!50 &6632873045222746925
 Rigidbody2D:
-  serializedVersion: 4
+  serializedVersion: 5
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -546,8 +558,8 @@ Rigidbody2D:
   m_UseFullKinematicContacts: 0
   m_UseAutoMass: 0
   m_Mass: 1
-  m_LinearDrag: 0
-  m_AngularDrag: 0.05
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
   m_GravityScale: 4.5
   m_Material: {fileID: 0}
   m_IncludeLayers:
@@ -572,14 +584,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 554082d1429cc7c4f9cfd88795667bd7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  jumpForce: 1000
+  jumpForce: 1150
   movementSmoothing: 0.05
+  jumpCutFactor: 0.45
   whatIsGround:
     serializedVersion: 2
     m_Bits: 2551
   groundCheck: {fileID: 1729478079352594347}
   ceilingCheck: {fileID: 2881416618168227318}
+  crouchDisableCollider: {fileID: 0}
   maxDoubleJumps: 1
+  coyoteTime: 0.12
+  colliderEdgeRadius: 0.15
   walkingSound: {fileID: 1735257677570103931}
 --- !u!114 &2679890364271363097
 MonoBehaviour:
@@ -594,8 +610,30 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   controller: {fileID: 0}
-  runSpeed: 15
   animator: {fileID: 0}
+  smokeAnimator: {fileID: 0}
+  runSpeed: 15
+  inputDeadZone: 0.1
+  minFallTimeForSmoke: 0.2
+  jumpBufferTime: 0.15
+  safeFallHeight: 10
+  fallDamagePerUnit: 5
+  hurtStunTime: 0.4
+  bounceJumpFactor: 0.85
+  hurtKnockback: {x: 10, y: 8}
+  hurtKnockbackTime: 0.2
+  strikeRange: 6
+  upgradedStrikeRange: 9
+  strikeHeightTolerance: 3
+  strikeDashSpeed: 25
+  strikeGap: 0.3
+  dashHitDamageMultiplier: 1
+  dashDistance: 1
+  dashSpeed: 10
+  dashCooldown: 0.5
+  dashUpgradeLevel: 3
+  upgradedDashDistance: 2
+  dashAnimationSpeed: 6
 --- !u!114 &6952289017057084408
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -610,10 +648,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   minDamageInEnemy: 10
   maxDamageInEnemy: 20
+  contactDamageCooldown: 1
   initialHealth: 100
   healthText: {fileID: 0}
   healthSlider: {fileID: 0}
   gameOverManager: {fileID: 0}
+  hurtFlashColor: {r: 1, g: 0.25, b: 0.25, a: 1}
+  hurtFlashCount: 3
+  bleedDuration: 1.5
 --- !u!114 &4440513644090496754
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -627,10 +669,24 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fireRate: 0.2
+  hitDelay: 0.15
+  animationStateTimeout: 0.5
+  fallbackAttackDuration: 0.4
   hitArea: {fileID: 604143235586848960, guid: c737af16438746347b8362b635dfd761, type: 3}
   swordSound: {fileID: 6244710166154086362}
   minDamage: 10
   maxDamage: 20
+  skillCooldown: 5
+  skillDamageMultiplier: 2
+  downSlashDelay: 0.05
+  downSlashOffset: 3
+  doubleSlashCooldown: 2
+  growingSlashCooldown: 6
+  growingSlashSpeed: 8
+  growingSlashLifetime: 1.2
+  growingSlashEndScale: 3
+  growingSlashTickInterval: 0.25
+  growingSlashColor: {r: 1, g: 0.35, b: 0.35, a: 0.6}
 --- !u!114 &5875348210206316150
 MonoBehaviour:
   m_ObjectHideFlags: 0

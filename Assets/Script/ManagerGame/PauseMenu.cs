@@ -1,4 +1,5 @@
 using System.Collections;
+using Script.World;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -13,6 +14,11 @@ namespace Script.ManagerGame
 
         private GameObject panel;
         private ShopMenu shop;
+        private CharmMenu charms;
+        private WorldMap map;
+        private EndScreen end;
+        private static PauseMenu instance;
+        private Button mapButton;
         private Slider volumeSlider;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -42,18 +48,27 @@ namespace Script.ManagerGame
             panel = backdrop.gameObject;
 
             Vector2 buttonSize = new Vector2(400f, 80f);
-            RuntimeUI.CreatePanel(panel.transform, new Vector2(0f, -15f), new Vector2(520f, 700f), RuntimeUI.PanelTint);
-            RuntimeUI.CreateLabel(panel.transform, "Paused", new Vector2(0f, 250f), new Vector2(600f, 100f), 64f)
+            RuntimeUI.CreatePanel(panel.transform, new Vector2(0f, -15f), new Vector2(520f, 900f), RuntimeUI.PanelTint);
+            RuntimeUI.CreateLabel(panel.transform, "Paused", new Vector2(0f, 350f), new Vector2(600f, 100f), 64f)
                 .fontStyle = TMPro.FontStyles.Bold;
-            RuntimeUI.CreateButton(panel.transform, "Resume", new Vector2(0f, 120f), buttonSize, Resume);
-            RuntimeUI.CreateButton(panel.transform, "Restart", new Vector2(0f, 20f), buttonSize, Restart);
-            RuntimeUI.CreateButton(panel.transform, "Shop", new Vector2(0f, -80f), buttonSize, OpenShop);
-            RuntimeUI.CreateButton(panel.transform, "Main Menu", new Vector2(0f, -180f), buttonSize, MainMenu);
-            volumeSlider = RuntimeUI.CreateVolumeSlider(panel.transform, new Vector2(0f, -300f), new Vector2(400f, 30f));
+            RuntimeUI.CreateButton(panel.transform, "Resume", new Vector2(0f, 230f), buttonSize, Resume);
+            RuntimeUI.CreateButton(panel.transform, "Restart", new Vector2(0f, 130f), buttonSize, Restart);
+            RuntimeUI.CreateButton(panel.transform, "Shop", new Vector2(0f, 30f), buttonSize, OpenShop);
+            RuntimeUI.CreateButton(panel.transform, "Charms (C)", new Vector2(0f, -70f), buttonSize, OpenCharms);
+            mapButton = RuntimeUI.CreateButton(panel.transform, "Map (M)", new Vector2(0f, -170f), buttonSize, OpenMap);
+            RuntimeUI.CreateButton(panel.transform, "Main Menu", new Vector2(0f, -270f), buttonSize, MainMenu);
+            volumeSlider = RuntimeUI.CreateVolumeSlider(panel.transform, new Vector2(0f, -390f), new Vector2(400f, 30f));
 
             panel.SetActive(false);
             shop = gameObject.AddComponent<ShopMenu>();
             shop.Build(transform, BackFromShop);
+            charms = gameObject.AddComponent<CharmMenu>();
+            charms.Build(transform, BackFromCharms);
+            map = gameObject.AddComponent<WorldMap>();
+            map.Build(transform);
+            end = gameObject.AddComponent<EndScreen>();
+            end.Build(transform, Resume, MainMenu);
+            instance = this;
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
@@ -67,6 +82,9 @@ namespace Script.ManagerGame
             // Never carry a pause into the next scene.
             panel.SetActive(false);
             shop.Close();
+            charms.Close();
+            map.Close();
+            end.Close();
             IsPaused = false;
         }
 
@@ -91,6 +109,56 @@ namespace Script.ManagerGame
                     OpenShop();
                 }
             }
+
+            if (Input.GetKeyDown(KeyCode.C) && SceneManager.GetActiveScene().buildIndex > 0) ToggleCharms();
+            if (Input.GetKeyDown(KeyCode.M)) ToggleMap();
+        }
+
+        private void ToggleCharms()
+        {
+            if (charms.IsOpen) Resume();
+            else if (!IsPaused && Time.timeScale > 0f)
+            {
+                Pause();
+                OpenCharms();
+            }
+        }
+
+        private void OpenCharms()
+        {
+            panel.SetActive(false);
+            charms.Open();
+        }
+
+        private void BackFromCharms()
+        {
+            charms.Close();
+            panel.SetActive(true);
+        }
+
+        // Same as B for the shop. Only levels made of CameraRooms have a map.
+        private void ToggleMap()
+        {
+            if (map.IsOpen) Resume();
+            else if (!IsPaused && Time.timeScale > 0f && CameraRoom.All.Count > 0)
+            {
+                Pause();
+                OpenMap();
+            }
+        }
+
+        // World_1's last boss is dead.
+        public static void ShowEnd()
+        {
+            instance.Pause();
+            instance.panel.SetActive(false);
+            instance.end.Open();
+        }
+
+        private void OpenMap()
+        {
+            panel.SetActive(false);
+            map.Open();
         }
 
         private void OpenShop()
@@ -109,6 +177,7 @@ namespace Script.ManagerGame
         {
             RuntimeUI.EnsureEventSystem();
             volumeSlider.SetValueWithoutNotify(GameSettings.Volume); // may have changed on the Main Menu's slider
+            mapButton.interactable = CameraRoom.All.Count > 0;
             panel.SetActive(true);
             IsPaused = true;
             Time.timeScale = 0f;
@@ -118,6 +187,9 @@ namespace Script.ManagerGame
         {
             panel.SetActive(false);
             shop.Close();
+            charms.Close();
+            map.Close();
+            end.Close();
             StartCoroutine(UnpauseAtEndOfFrame());
         }
 

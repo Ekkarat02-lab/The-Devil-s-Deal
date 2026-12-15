@@ -308,7 +308,7 @@ namespace Script.Player
         public void Bounce()
         {
             if (!enabled || dashing) return;
-            controller.Launch(new Vector2(body.linearVelocity.x, controller.JumpSpeed * bounceJumpFactor), true);
+            controller.Launch(new Vector2(body.linearVelocity.x, controller.JumpSpeed * bounceJumpFactor * Charms.BounceScale), true);
             lastGroundY = body.position.y; // fall damage counts from here, like from any other ground
         }
 

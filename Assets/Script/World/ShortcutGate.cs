@@ -35,6 +35,7 @@ namespace Script.World
 
             open = true;
             Checkpoint.RecordKill(id); // the same "gone for this run" list as dead enemies
+            WorldSave.Save();
             Script.player.CameraFollow.Shake(openTime, 0.08f);
             StartCoroutine(Slide());
         }

@@ -113,18 +113,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Script.World.DevilBoss
   windup: 0.8
   recovery: 1.1
-  wallStun: 0.8
   phaseTwoHealth: 0.5
   phaseTwoPace: 0.65
   phaseTwoColor: {r: 1, g: 0.65, b: 0.65, a: 1}
+  gravityScale: 5
+  artFacesLeft: 1
+  roarSound: {fileID: 8300000, guid: 25fec61079bb926418aae24c812fad80, type: 3}
+  wallStun: 0.8
   fireballPrefab: {fileID: 716742606466675483, guid: 547f097dcff97a14dae782b2588a4096, type: 3}
   firePoint: {fileID: 7933019086669946842}
   fireballSpeed: 14
   fireballScale: 0.5
   shotInterval: 0.95
+  aimHeight: 1.5
   chargeSpeed: 16
   leapTime: 0.9
-  gravityScale: 5
+  shootSound: {fileID: 8300000, guid: ba896e3d2a8f38b4a854932a93c56da9, type: 3}
+  chargeSound: {fileID: 8300000, guid: cdd28aa920f81f84d9bf6ce5a900f276, type: 3}
+  slamSound: {fileID: 8300000, guid: e68165b38e6e309408fe2a8ea64eafa4, type: 3}
 --- !u!4 &7933019086669946842 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 6505715544544169101, guid: fdb701f890254e94db54db0ca39e79bb, type: 3}

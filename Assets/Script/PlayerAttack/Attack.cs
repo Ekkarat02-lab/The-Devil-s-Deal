@@ -228,6 +228,7 @@ namespace Script.PlayerAttack
                 yield break;
             }
 
+            hitAreaInstance.transform.localScale *= Script.ManagerGame.Charms.SlashScale;
             TestProjectile projectile = hitAreaInstance.GetComponent<TestProjectile>();
 
             if (projectile != null)

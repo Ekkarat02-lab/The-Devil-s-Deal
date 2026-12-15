@@ -119,25 +119,25 @@ namespace Script.ManagerGame
             Coins = 0;
             System.Array.Clear(counts, 0, counts.Length);
             System.Array.Clear(upgradeLevels, 0, upgradeLevels.Length);
+            Charms.Reset();
         }
 
-        private const string CoinsKey = "save.coins";
-        private static string ItemKey(int index) => "save.item." + index;
-        private static string UpgradeKey(int index) => "save.upgrade." + index;
-
-        public static void Save()
+        // prefix: which save (see ExperienceManager.SaveStats).
+        public static void Save(string prefix)
         {
-            PlayerPrefs.SetInt(CoinsKey, Coins);
-            for (int i = 0; i < counts.Length; i++) PlayerPrefs.SetInt(ItemKey(i), counts[i]);
-            for (int i = 0; i < upgradeLevels.Length; i++) PlayerPrefs.SetInt(UpgradeKey(i), upgradeLevels[i]);
+            PlayerPrefs.SetInt(prefix + "coins", Coins);
+            for (int i = 0; i < counts.Length; i++) PlayerPrefs.SetInt(prefix + "item." + i, counts[i]);
+            for (int i = 0; i < upgradeLevels.Length; i++) PlayerPrefs.SetInt(prefix + "upgrade." + i, upgradeLevels[i]);
+            Charms.Save(prefix);
         }
 
-        public static void Load()
+        public static void Load(string prefix)
         {
-            Coins = PlayerPrefs.GetInt(CoinsKey, 0);
-            for (int i = 0; i < counts.Length; i++) counts[i] = PlayerPrefs.GetInt(ItemKey(i), 0);
+            Coins = PlayerPrefs.GetInt(prefix + "coins", 0);
+            for (int i = 0; i < counts.Length; i++) counts[i] = PlayerPrefs.GetInt(prefix + "item." + i, 0);
             for (int i = 0; i < upgradeLevels.Length; i++)
-                upgradeLevels[i] = Mathf.Clamp(PlayerPrefs.GetInt(UpgradeKey(i), 0), 0, MaxUpgradeLevel);
+                upgradeLevels[i] = Mathf.Clamp(PlayerPrefs.GetInt(prefix + "upgrade." + i, 0), 0, MaxUpgradeLevel);
+            Charms.Load(prefix);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
