@@ -17,9 +17,9 @@ namespace Script.ManagerGame
         [SerializeField] private Vector2 volumeSliderSize = new Vector2(400f, 30f);
         [SerializeField] private Vector2 continueButtonPosition = new Vector2(114f, 220f);
         [SerializeField] private Vector2 continueButtonSize = new Vector2(400f, 80f);
-        [SerializeField] private Vector2 worldButtonPosition = new Vector2(114f, -410f);
 
         private bool askedToErase;
+        private GameSetup setup;
 
         private void Awake()
         {
@@ -36,46 +36,65 @@ namespace Script.ManagerGame
             scaler.referenceResolution = new Vector2(1600f, 900f);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
-            RuntimeUI.CreateVolumeSlider(mainmenu.transform, volumeSliderPosition, volumeSliderSize);
             RuntimeUI.StyleDefaultButtons();
+            if (Camera.main != null) Camera.main.backgroundColor = new Color(0.1f, 0.06f, 0.12f); // the caves, not the default blue
 
-            // Shown only once a level has been reached before (saved by ExperienceManager on every level load).
+            // Every way into the game on one screen: World_1 on the left, the levels on the right, the rest below.
+            // The scene's own PLAY and QUIT buttons are replaced so that all buttons look and line up alike.
+            foreach (Button old in mainmenu.GetComponentsInChildren<Button>(true)) old.gameObject.SetActive(false);
+            float x = continueButtonPosition.x, side = continueButtonSize.x / 2f + 30f, row = continueButtonSize.y + 15f, top = 60f;
+            RuntimeUI.CreateLabel(mainmenu.transform, "The Devil\u2019s Deal", new Vector2(x, 240f), new Vector2(1200f, 130f), 96f)
+                .fontStyle = FontStyles.Bold;
+            RuntimeUI.CreateLabel(mainmenu.transform, "World", new Vector2(x - side, 140f), new Vector2(400f, 60f), 44f);
+            RuntimeUI.CreateLabel(mainmenu.transform, "Levels", new Vector2(x + side, 140f), new Vector2(400f, 60f), 44f);
+
+            setup = gameObject.AddComponent<GameSetup>();
+            BuildWorldButtons(new Vector2(x - side, top), row);
+
+            // Continue is shown only once a level has been reached before (saved by ExperienceManager on every level load).
             ExperienceManager.UpgradeOldSave();
-            Vector2 step = new Vector2(continueButtonSize.x + 20f, 0f);
-            Vector2 middle = continueButtonPosition - step / 2f; // two buttons; three with Continue
+            Vector2 levelsAt = new Vector2(x + side, top);
             if (ExperienceManager.HasSavedGame)
             {
-                middle = continueButtonPosition;
-                RuntimeUI.CreateButton(mainmenu.transform, "Continue", middle - step, continueButtonSize,
-                    ExperienceManager.ContinueSavedGame);
+                RuntimeUI.CreateButton(mainmenu.transform, "Continue", levelsAt, continueButtonSize, ExperienceManager.ContinueSavedGame);
+                levelsAt.y -= row;
             }
-
+            RuntimeUI.CreateButton(mainmenu.transform, "New Game", levelsAt, continueButtonSize, () => setup.Open("New Game", PlayGame));
             LevelSelect levels = gameObject.AddComponent<LevelSelect>();
-            RuntimeUI.CreateButton(mainmenu.transform, "Levels", middle, continueButtonSize, levels.Open);
-            ControlsMenu controls = gameObject.AddComponent<ControlsMenu>();
-            RuntimeUI.CreateButton(mainmenu.transform, "Controls", middle + step, continueButtonSize, controls.Open);
+            RuntimeUI.CreateButton(mainmenu.transform, "Level Select", levelsAt - new Vector2(0f, row), continueButtonSize, levels.Open);
 
-            BuildWorldButtons();
+            ControlsMenu controls = gameObject.AddComponent<ControlsMenu>();
+            RuntimeUI.CreateButton(mainmenu.transform, "Controls", new Vector2(x, -210f), continueButtonSize, controls.Open);
+            RuntimeUI.CreateVolumeSlider(mainmenu.transform, new Vector2(x, -300f), volumeSliderSize);
+            RuntimeUI.CreateButton(mainmenu.transform, "Quit", new Vector2(x, -385f), continueButtonSize, QuitGame);
+
             Transform canvas = mainmenu.GetComponentInParent<Canvas>().rootCanvas.transform; // last: drawn over the rest
-            levels.Build(canvas);
+            levels.Build(canvas, level => setup.Open("Level " + level, () => ExperienceManager.PlayLevel(level)));
             controls.Build(canvas, controls.Close);
+            // Over the level list; the charm list over the setup.
+            CharmMenu charms = gameObject.AddComponent<CharmMenu>();
+            setup.Build(canvas, charms);
+            charms.Build(canvas, () =>
+            {
+                charms.Close();
+                setup.Refresh();
+            });
         }
 
         // World_1, the connected map, has its own save: PLAY and Continue are for the levels.
-        private void BuildWorldButtons()
+        private void BuildWorldButtons(Vector2 at, float row)
         {
             if (!WorldSave.Exists)
             {
-                RuntimeUI.CreateButton(mainmenu.transform, "World", worldButtonPosition, continueButtonSize, WorldSave.StartNew);
+                RuntimeUI.CreateButton(mainmenu.transform, "Start World", at, continueButtonSize, () => setup.Open("Start World", WorldSave.StartNew));
                 return;
             }
 
-            Vector2 aside = new Vector2(continueButtonSize.x / 2f + 10f, 0f);
-            RuntimeUI.CreateButton(mainmenu.transform, "Continue World", worldButtonPosition - aside, continueButtonSize, WorldSave.Continue);
+            RuntimeUI.CreateButton(mainmenu.transform, "Continue World", at, continueButtonSize, WorldSave.Continue);
             TMP_Text label = null;
-            Button newWorld = RuntimeUI.CreateButton(mainmenu.transform, "New World", worldButtonPosition + aside, continueButtonSize, () =>
+            Button newWorld = RuntimeUI.CreateButton(mainmenu.transform, "New World", at - new Vector2(0f, row), continueButtonSize, () =>
             {
-                if (askedToErase) WorldSave.StartNew();
+                if (askedToErase) setup.Open("New World", WorldSave.StartNew);
                 askedToErase = true;
                 label.text = "Erase save?";
             });

@@ -8,6 +8,9 @@ namespace Script.ManagerGame
         SpringBoots,
         IronSkin,
         Bloodthirst,
+        QuickFocus,
+        MirrorBlade,
+        Fury,
     }
 
     // Charms found in World_1 (WorldPickup) and the two being worn (CharmMenu). Static and saved like Inventory, which calls this.
@@ -22,6 +25,20 @@ namespace Script.ManagerGame
             ("Spring Boots", "Bounce much higher off enemies"),
             ("Iron Skin", "Safe for longer after being hurt"),
             ("Bloodthirst", "+10 HP for every kill"),
+            ("Quick Focus", "Heal with F in half the time"),
+            ("Mirror Blade", "Slashed shots fly back at enemies"),
+            ("Fury", "+50% damage at 30% HP or less"),
+        };
+
+        public const int FuryPrice = 600;
+
+        // Shown in the charm menu until it is found.
+        public static string Hint(CharmType charm) => charm switch
+        {
+            CharmType.QuickFocus => "Defeat the Devil to earn it",
+            CharmType.MirrorBlade => "Defeat the Guardian to earn it",
+            CharmType.Fury => "Sold in the shop",
+            _ => "Hidden somewhere in the world",
         };
 
         // What each one does, next to its description.
@@ -29,10 +46,52 @@ namespace Script.ManagerGame
         public static float BounceScale => IsWorn(CharmType.SpringBoots) ? 1.35f : 1f;
         public static float SafeTimeScale => IsWorn(CharmType.IronSkin) ? 1.75f : 1f;
         public static int HealPerKill => IsWorn(CharmType.Bloodthirst) ? 10 : 0;
+        public static float FocusTimeScale => IsWorn(CharmType.QuickFocus) ? 0.5f : 1f;
+        public static bool ReflectsShots => IsWorn(CharmType.MirrorBlade);
+
+        public static float DamageScale
+        {
+            get
+            {
+                Script.Player.PlayerHealth player = Script.Player.PlayerHealth.instance;
+                return IsWorn(CharmType.Fury) && player != null && player.CurrentHealth <= player.MaxHealth * 0.3f ? 1.5f : 1f;
+            }
+        }
 
         // One bit per CharmType.
         private static int found;
         private static int worn;
+
+        // Kept apart from every save: a charm found once is there in every new game, and the loadout is what
+        // the player chose to start with (GameSetup).
+        private const string CollectionKey = "charms.collection";
+        private const string LoadoutKey = "charms.loadout";
+        private static int Collection => PlayerPrefs.GetInt(CollectionKey, 0);
+
+        public static int CollectedCount
+        {
+            get
+            {
+                int count = 0;
+                for (int i = 0; i < All.Length; i++) if ((Collection & 1 << i) != 0) count++;
+                return count;
+            }
+        }
+
+        public static void SaveLoadout()
+        {
+            PlayerPrefs.SetInt(LoadoutKey, worn);
+            PlayerPrefs.Save();
+        }
+
+        public static void WearLoadout() => worn = PlayerPrefs.GetInt(LoadoutKey, 0) & found;
+
+        private static void Collect(int bits)
+        {
+            if ((Collection | bits) == Collection) return;
+            PlayerPrefs.SetInt(CollectionKey, Collection | bits);
+            PlayerPrefs.Save();
+        }
 
         public static bool IsFound(CharmType charm) => (found & 1 << (int)charm) != 0;
         public static bool IsWorn(CharmType charm) => (worn & 1 << (int)charm) != 0;
@@ -52,6 +111,7 @@ namespace Script.ManagerGame
         public static void Find(CharmType charm)
         {
             found |= 1 << (int)charm;
+            Collect(found);
             if (SlotFree) worn |= 1 << (int)charm;
         }
 
@@ -61,7 +121,12 @@ namespace Script.ManagerGame
             else if (IsFound(charm) && SlotFree) worn |= 1 << (int)charm;
         }
 
-        public static void Reset() => found = worn = 0;
+        // A new game: everything ever collected, wearing the chosen loadout.
+        public static void Reset()
+        {
+            found = Collection;
+            WearLoadout();
+        }
 
         public static void Save(string prefix)
         {
@@ -72,6 +137,8 @@ namespace Script.ManagerGame
         public static void Load(string prefix)
         {
             found = PlayerPrefs.GetInt(prefix + "charms.found", 0);
+            Collect(found); // saves from before the collection
+            found |= Collection;
             worn = PlayerPrefs.GetInt(prefix + "charms.worn", 0) & found;
         }
     }

@@ -25,6 +25,17 @@ namespace Script.World
         [SerializeField] private float phaseTwoPace = 0.65f;
         [SerializeField] private Color phaseTwoColor = new Color(1f, 0.65f, 0.65f);
 
+        [Header("Stagger")]
+        [Tooltip("This many hits and it drops its guard; hits while it is down don't count")]
+        [SerializeField] private int staggerHits = 10;
+        [SerializeField] private float staggerTime = 2.5f;
+        [SerializeField] private Color staggerColor = new Color(0.5f, 0.55f, 0.75f);
+        [SerializeField] private AudioClip staggerSound;
+
+        [Header("Death")]
+        [Tooltip("Seconds it shakes in place before it falls")]
+        [SerializeField] private float deathTime = 1.2f;
+
         [Header("Body")]
         [SerializeField] protected float gravityScale = 5f;
         [SerializeField] private bool artFacesLeft = true;
@@ -43,23 +54,51 @@ namespace Script.World
         protected bool airborne;
         protected bool phaseTwo;
         private EnemyRecieveDamage damage;
-        private SpriteRenderer sprite;
+        protected SpriteRenderer sprite;
         private AudioSource voice;
         private Collider2D[] playerBody;
         private Vector3 baseScale;
         private bool passingThroughPlayer;
         private bool fighting;
+        private bool staggered;
+        private float lastHealth;
+        private int hitsTaken;
         private readonly Queue<int> recentMoves = new Queue<int>();
 
+        // What it has learnt about the player, per boss, kept through the player's deaths (not after the game is closed):
+        // how often each move was used and how often it hurt them.
+        private class Memory
+        {
+            public int[] uses, hits;
+        }
+
+        private static readonly Dictionary<string, Memory> memories = new Dictionary<string, Memory>();
+        private Memory memory;
+        private float playerDistance; // about the last few seconds
+
+        private const float FarDistance = 8f;
+        private const float FarBonus = 2f, HealingBonus = 3f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ForgetAll() => memories.Clear();
+
+        // Moves that reach a player who keeps away. They get picked more against one who does; the rest when the player heals.
+        protected virtual bool IsRanged(int move) => false;
+
         protected abstract Func<IEnumerator>[] Moves { get; }
+        protected abstract string DefaultTitle { get; }
+
+        // Over the health bar: what its object is called in the scene, unless that is still the prefab's name.
+        public string Title => name == GetType().Name ? DefaultTitle : name;
 
         protected float Health => damage.health;
-        protected float Pace => phaseTwo ? phaseTwoPace : 1f;
+        protected float Pace => (phaseTwo ? phaseTwoPace : 1f) * Script.ManagerGame.Difficulty.BossPace;
         protected bool PlayerAlive => player != null && player.gameObject.activeInHierarchy;
         // Not body.bounds: that lags behind until the next physics step after a turn.
         protected float BodyX => rigidbody2D.position.x + body.offset.x * transform.localScale.x;
         private Color RestColor => phaseTwo ? phaseTwoColor : Color.white;
         private bool Attacking => airborne || velocityX != 0f;
+        private bool Passable => Attacking || staggered;
 
         protected virtual void Awake()
         {
@@ -81,21 +120,118 @@ namespace Script.World
             player = target;
             room = arena;
             playerBody = target.GetComponents<Collider2D>();
+            lastHealth = Health;
+            playerDistance = Mathf.Abs(target.position.x - BodyX);
+            if (!memories.TryGetValue(Title, out memory))
+            {
+                memory = new Memory { uses = new int[Moves.Length], hits = new int[Moves.Length] };
+                memories[Title] = memory;
+            }
+            if (damage.healthBar != null) damage.healthBar.SetActive(false);
+            damage.healthBar = null; // the HUD shows a big one; this would give away where a vanished boss is
             StartCoroutine(Fight());
+        }
+
+        private void Update()
+        {
+            if (!fighting) return;
+            if (Health < lastHealth && !staggered && ++hitsTaken >= staggerHits)
+            {
+                StopAllCoroutines();
+                StartCoroutine(Stagger());
+            }
+            lastHealth = Health;
+            if (PlayerAlive) playerDistance = Mathf.Lerp(playerDistance, Mathf.Abs(player.position.x - BodyX), Time.deltaTime / 3f);
         }
 
         private void FixedUpdate()
         {
             // Set every step, or the player could push the boss around (its body has no friction).
             if (!airborne) rigidbody2D.linearVelocity = new Vector2(velocityX, rigidbody2D.linearVelocity.y);
-            if (passingThroughPlayer && !Attacking && !OverlapsPlayer()) PassThroughPlayer(false);
+            if (passingThroughPlayer && !Passable && !OverlapsPlayer()) PassThroughPlayer(false);
         }
 
         private IEnumerator Fight()
         {
             FacePlayer();
             yield return Roar();
+            yield return MoveAfterMove();
+        }
 
+        // The player's reward for pressing on: whatever it was doing ends, and it stands there to be hit.
+        private IEnumerator Stagger()
+        {
+            staggered = true;
+            Interrupt();
+            PassThroughPlayer(true); // harmless while it is down, and it can't land on the player's head
+            PlaySound(staggerSound);
+            CameraFollow.HitStop(0.15f);
+            CameraFollow.Shake(0.3f, 0.3f);
+            Kneel();
+            for (float t = 0f; t < staggerTime; t += Time.deltaTime)
+            {
+                sprite.color = Color.Lerp(staggerColor, RestColor, Mathf.PingPong(t * 2f, 0.6f));
+                yield return null;
+            }
+            Interrupt();
+            staggered = false;
+            hitsTaken = 0;
+            yield return MoveAfterMove();
+        }
+
+        // Beaten down, until Interrupt.
+        protected virtual void Kneel()
+        {
+            animator.speed = 0f;
+            SetShape(new Vector3(1.08f, 0.85f, 1f));
+        }
+
+        // Cut off in the middle of a move: back to standing (or falling) with nothing left of it.
+        protected virtual void Interrupt()
+        {
+            velocityX = 0f;
+            airborne = false;
+            rigidbody2D.gravityScale = gravityScale;
+            rigidbody2D.simulated = true;
+            animator.SetBool(AttackParameter, false);
+            animator.speed = 1f;
+            sprite.color = RestColor;
+            SetShape(Vector3.one);
+        }
+
+        // Called instead of being destroyed at once: in slow motion it drops to its knees (from the air too) and shakes;
+        // "gone" then removes it and leaves the body or the explosion.
+        public void Die(Action gone)
+        {
+            fighting = false;
+            StopAllCoroutines();
+            Interrupt();
+            staggered = true;
+            if (playerBody != null) PassThroughPlayer(true);
+            foreach (BulletController shot in FindObjectsByType<BulletController>()) Destroy(shot.gameObject);
+            StartCoroutine(Dying(gone));
+        }
+
+        private IEnumerator Dying(Action gone)
+        {
+            PlaySound(roarSound);
+            Kneel();
+            CameraFollow.HitStop(1f, 0.15f);
+            CameraFollow.Shake(deathTime, 0.2f);
+            float x = transform.position.x;
+            for (float t = 0f; t < deathTime; t += Time.deltaTime)
+            {
+                sprite.color = Mathf.Repeat(t, 0.12f) < 0.06f ? Color.black : phaseTwoColor;
+                float shake = Mathf.Sin(t * 70f) * Mathf.Lerp(0.05f, 0.3f, t / deathTime);
+                transform.position = new Vector3(x + shake, transform.position.y, transform.position.z);
+                yield return null;
+            }
+            CameraFollow.Shake(0.4f, 0.5f);
+            gone();
+        }
+
+        private IEnumerator MoveAfterMove()
+        {
             while (PlayerAlive)
             {
                 if (!phaseTwo && damage.health <= damage.maxhealth * phaseTwoHealth)
@@ -104,13 +240,43 @@ namespace Script.World
                     yield return Roar();
                 }
 
-                int move;
-                do move = Random.Range(0, Moves.Length); while (recentMoves.Contains(move));
+                int move = ChooseMove();
                 recentMoves.Enqueue(move);
                 if (recentMoves.Count > Moves.Length / 2) recentMoves.Dequeue();
+                int healthBefore = Script.Player.PlayerHealth.instance != null ? Script.Player.PlayerHealth.instance.CurrentHealth : 0;
                 yield return Moves[move]();
-                yield return new WaitForSeconds(recovery * Pace);
+                memory.uses[move]++;
+                if (Script.Player.PlayerHealth.instance != null && Script.Player.PlayerHealth.instance.CurrentHealth < healthBefore) memory.hits[move]++;
+
+                // A player who starts to heal gets no rest.
+                for (float t = 0f; t < recovery * Pace && !EnemyBrain.PlayerHealing; t += Time.deltaTime) yield return null;
             }
+        }
+
+        // Still a random pick, never one of the last few, but weighted: moves that hurt the player more often, ranged ones
+        // against a player who keeps away, close ones against a player who is healing.
+        private int ChooseMove()
+        {
+            float total = 0f;
+            float[] weights = new float[Moves.Length];
+            for (int i = 0; i < weights.Length; i++)
+            {
+                if (recentMoves.Contains(i)) continue;
+                float hitRate = (memory.hits[i] + 1f) / (memory.uses[i] + 2f); // a move never tried counts as half
+                weights[i] = 0.5f + 2f * hitRate;
+                if (IsRanged(i) && playerDistance > FarDistance) weights[i] *= FarBonus;
+                if (!IsRanged(i) && EnemyBrain.PlayerHealing) weights[i] *= HealingBonus;
+                total += weights[i];
+            }
+
+            float pick = Random.value * total;
+            for (int i = 0; i < weights.Length; i++)
+            {
+                pick -= weights[i];
+                if (weights[i] > 0f && pick <= 0f) return i;
+            }
+            for (int i = weights.Length - 1; i >= 0; i--) if (weights[i] > 0f) return i; // rounding
+            return 0;
         }
 
         private IEnumerator Roar()
@@ -153,7 +319,6 @@ namespace Script.World
             Color color = RestColor;
             color.a = alpha;
             sprite.color = color;
-            if (damage.healthBar != null) damage.healthBar.SetActive(alpha > 0f); // it would give away where the boss is
         }
 
         protected float FacePlayer()

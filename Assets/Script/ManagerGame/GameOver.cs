@@ -28,6 +28,22 @@ namespace Script.ManagerGame
                 checkpointTemplate.SetActive(false);
             }
 
+            // The title's box is the screen's width minus 1720: on a small screen it stood one letter above the other.
+            foreach (TMP_Text label in gameOverUI != null ? gameOverUI.GetComponentsInChildren<TMP_Text>(true) : new TMP_Text[0])
+            {
+                label.textWrappingMode = TextWrappingModes.NoWrap;
+            }
+
+            // The title stretched to the screen's width minus 1720: off centre below 1920. Now centred, above three rows of
+            // checkpoint buttons and under the HUD's "Progress saved".
+            foreach (RectTransform rect in gameOverUI != null ? gameOverUI.GetComponentsInChildren<RectTransform>(true) : new RectTransform[0])
+            {
+                if (rect.name != "over") continue;
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.anchoredPosition = new Vector2(0f, 90f);
+                rect.sizeDelta = new Vector2(1920f + rect.sizeDelta.x, rect.sizeDelta.y);
+            }
+
             // Level_4 was saved with the menu switched on, so it covered the screen from the start.
             if (gameOverUI != null && gameOverUI != gameObject) gameOverUI.SetActive(false);
         }
@@ -61,7 +77,10 @@ namespace Script.ManagerGame
                 int inRow = Mathf.Min(CheckpointsPerRow, numbers.Count - row * CheckpointsPerRow);
                 float x = (i % CheckpointsPerRow - (inRow - 1) / 2f) * checkpointButtonSpacing;
                 ((RectTransform)button.transform).anchoredPosition = rowCentre + new Vector2(x, (rows - 1 - row) * CheckpointRowHeight);
-                button.GetComponentInChildren<TMP_Text>().text = "Checkpoint " + checkpointNumber;
+                TMP_Text label = button.GetComponentInChildren<TMP_Text>();
+                label.text = "Checkpoint " + checkpointNumber;
+                label.fontSizeMax = label.fontSize;
+                label.enableAutoSizing = true; // two digits are wider than the button
                 button.GetComponent<Button>().onClick.AddListener(() => RestartFromCheckpoint(checkpointNumber));
             }
         }

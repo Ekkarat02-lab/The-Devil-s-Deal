@@ -111,14 +111,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6e57d7ab52429944bb7df63ef57a0eef, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Script.World.DevilBoss
-  windup: 0.8
-  recovery: 1.1
-  phaseTwoHealth: 0.5
-  phaseTwoPace: 0.65
+  windup: 0.6
+  recovery: 0.6
+  phaseTwoHealth: 0.6
+  phaseTwoPace: 0.6
   phaseTwoColor: {r: 1, g: 0.65, b: 0.65, a: 1}
   gravityScale: 5
   artFacesLeft: 1
   roarSound: {fileID: 8300000, guid: 25fec61079bb926418aae24c812fad80, type: 3}
+  staggerSound: {fileID: 8300000, guid: e68165b38e6e309408fe2a8ea64eafa4, type: 3}
   wallStun: 0.8
   fireballPrefab: {fileID: 716742606466675483, guid: 547f097dcff97a14dae782b2588a4096, type: 3}
   firePoint: {fileID: 7933019086669946842}

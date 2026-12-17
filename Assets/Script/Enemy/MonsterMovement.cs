@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
-public class MonsterMovement : MonoBehaviour
+public class MonsterMovement : MonoBehaviour, Script.Enemy.IDodger
 {
     public float speed = 0.8f;
     public float range = 3f;
@@ -20,8 +20,11 @@ public class MonsterMovement : MonoBehaviour
     private Collider2D body;
     private Script.Enemy.EnemyRecieveDamage damage;
     private Transform player;
+    private Collider2D playerBody;
     private Vector2 patrolCenter;
     private int patrolDirection = 1;
+    private bool retreated;
+    private float retreatUntil;
 
     // Ranged enemies use AIBase. This component remains for simple patrol enemies.
     // OnEnable, not Awake: ticking it on later made it run without its references and fight AIBase for control.
@@ -54,7 +57,9 @@ public class MonsterMovement : MonoBehaviour
 
         FindPlayerIfNeeded();
 
-        if (player != null && player.gameObject.activeInHierarchy && ((Vector2)player.position - rigidbody2D.position).sqrMagnitude <= detectionRadius * detectionRadius)
+        if (player != null && player.gameObject.activeInHierarchy && (((Vector2)player.position - rigidbody2D.position).sqrMagnitude <= detectionRadius * detectionRadius ||
+            Script.Enemy.EnemyBrain.Alerted(rigidbody2D.position) || Time.time < retreatUntil + Script.Enemy.EnemyBrain.ComeBackTime ||
+            Script.Enemy.EnemyBrain.SeesHealing(body.bounds.center, playerBody)))
         {
             ChasePlayer();
         }
@@ -70,6 +75,7 @@ public class MonsterMovement : MonoBehaviour
         {
             GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
             player = playerObject != null ? playerObject.transform : null;
+            playerBody = playerObject != null ? playerObject.GetComponent<Collider2D>() : null;
         }
     }
 
@@ -77,21 +83,30 @@ public class MonsterMovement : MonoBehaviour
     {
         float deltaX = player.position.x - transform.position.x;
 
+        // Badly hurt: backs off for a moment, then comes again.
+        if (Script.Enemy.EnemyBrain.StartsRetreat(damage, ref retreated)) retreatUntil = Time.time + Script.Enemy.EnemyBrain.RetreatTime;
+        if (Time.time < retreatUntil)
+        {
+            if (LedgeCheck.Blocked(body, -deltaX, groundLayers)) StopMoving();
+            else Move(-Mathf.Sign(deltaX));
+            return;
+        }
+
         if (Mathf.Abs(deltaX) <= stopDistance)
         {
             StopMoving();
             return;
         }
 
-        // Player is past the edge: wait at the ledge, facing them, instead of jumping off after them.
-        if (LedgeCheck.AtLedge(body, deltaX, groundLayers))
+        // Player is past the edge: wait at the ledge, facing them, unless they are below with floor to land on.
+        if (LedgeCheck.AtLedge(body, deltaX, groundLayers) && !Script.Enemy.EnemyBrain.CanDropTo(body, deltaX, player))
         {
             StopMoving();
             Face(deltaX);
             return;
         }
 
-        Move(Mathf.Sign(deltaX));
+        Move(Mathf.Sign(deltaX), Script.Enemy.EnemyBrain.PlayerHealing ? Script.Enemy.EnemyBrain.HealRush : 1f);
     }
 
     private void Patrol()
@@ -125,9 +140,20 @@ public class MonsterMovement : MonoBehaviour
         Move(patrolDirection);
     }
 
-    private void Move(float direction)
+    // Jumps back from a slash; the next steps leave the jump alone.
+    public bool Dodge(float away)
     {
-        rigidbody2D.linearVelocity = new Vector2(direction * speed, rigidbody2D.linearVelocity.y);
+        if (Mathf.Abs(rigidbody2D.linearVelocity.y) > 0.5f || LedgeCheck.Blocked(body, away, groundLayers)) return false;
+        rigidbody2D.linearVelocity = new Vector2(away * 10f, 7f);
+        Face(-away);
+        Script.Enemy.EnemyFx.Burst(GetComponentInChildren<SpriteRenderer>(), new Vector2(body.bounds.center.x, body.bounds.min.y), Script.Enemy.EnemyFx.Dust, 12, 4f, 0.4f, 1f);
+        if (damage != null) damage.Dodged(0.35f);
+        return true;
+    }
+
+    private void Move(float direction, float pace = 1f)
+    {
+        rigidbody2D.linearVelocity = new Vector2(direction * speed * pace, rigidbody2D.linearVelocity.y);
         Face(direction);
         SetAnimationSpeed(speed);
     }

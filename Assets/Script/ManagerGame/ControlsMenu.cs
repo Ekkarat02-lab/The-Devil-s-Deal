@@ -28,8 +28,8 @@ namespace Script.ManagerGame
             ("B", "Shop"),
             ("C", "Charms"),
             ("M", "Map and travel, only in World"),
-            ("E", "Talk"),
-            ("L", "Next line while talking"),
+            ("E", "Talk. In the levels, L for the next line"),
+            (Script.Player.PlayerFocus.Key.ToString(), "Hold to heal. Hits fill the bar"),
             ("Esc", "Pause"),
         };
 
@@ -50,7 +50,7 @@ namespace Script.ManagerGame
                 .fontStyle = FontStyles.Bold;
             CreateColumn(Fight, -365f);
             CreateColumn(Other, 365f);
-            RuntimeUI.CreateLabel(panel.transform, "In World, double jump and dash have to be found first", new Vector2(0f, -270f), new Vector2(1400f, 40f), 28f);
+            RuntimeUI.CreateLabel(panel.transform, "In World, double jump, dash and climbing walls have to be found first", new Vector2(0f, -270f), new Vector2(1400f, 40f), 28f);
             RuntimeUI.CreateButton(panel.transform, "Back", new Vector2(0f, -355f), new Vector2(400f, 80f), onBack);
             panel.SetActive(false);
         }

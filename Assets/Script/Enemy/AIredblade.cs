@@ -18,5 +18,6 @@ public class AIredblade : AIBase
         Vector2 direction = ((Vector2)player.position - origin).normalized;
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
         Instantiate(bulletPrefab, origin, Quaternion.Euler(0f, 0f, angle));
+        Script.Enemy.EnemyFx.Burst(GetComponentInChildren<SpriteRenderer>(), origin, new Color(1f, 0.3f, 0.25f), 10, 5f, 0.25f);
     }
 }

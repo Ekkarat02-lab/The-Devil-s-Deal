@@ -38,6 +38,7 @@ namespace Script.PlayerAttack
 
         private Animator animator;
         private bool isAttacking;
+        public bool IsBusy => isAttacking || comboRunning;
         [SerializeField] private float skillCooldown = 5f;
         [SerializeField] private float skillDamageMultiplier = 2f;
         private float nextSkillTime;
@@ -81,7 +82,7 @@ namespace Script.PlayerAttack
         private void Update()
         {
             // Paused: clicks on the pause menu buttons must not swing the sword.
-            if (comboRunning || Script.ManagerGame.PauseMenu.IsPaused)
+            if (comboRunning || Script.ManagerGame.PauseMenu.IsPaused || movement != null && movement.Rooted)
             {
                 return;
             }
@@ -156,6 +157,7 @@ namespace Script.PlayerAttack
             }
 
             StartCoroutine(SpawnHitAreaAfterDelay(damageMultiplier, growingSlash, downSlash));
+            if (!growingSlash && !downSlash) Script.Enemy.EnemyBrain.Swing(transform.position, Mathf.Sign(transform.right.x));
             yield return StartCoroutine(WaitForAttackAnimation());
 
             animator.SetBool(AttackParameter, false);

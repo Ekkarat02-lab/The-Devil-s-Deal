@@ -31,7 +31,7 @@ namespace Script.ManagerGame
             backdrop.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.75f);
             panel = backdrop.gameObject;
 
-            RuntimeUI.CreatePanel(panel.transform, Vector2.zero, new Vector2(960f, 880f), RuntimeUI.PanelTint);
+            RuntimeUI.CreatePanel(panel.transform, Vector2.zero, new Vector2(1640f, 880f), RuntimeUI.PanelTint);
             RuntimeUI.CreateLabel(panel.transform, "Charms", new Vector2(0f, 370f), new Vector2(600f, 100f), 64f)
                 .fontStyle = FontStyles.Bold;
             slotsLabel = RuntimeUI.CreateLabel(panel.transform, "", new Vector2(0f, 295f), new Vector2(600f, 60f), 38f);
@@ -40,7 +40,7 @@ namespace Script.ManagerGame
             for (int i = 0; i < cards.Length; i++)
             {
                 CharmType charm = (CharmType)i;
-                cards[i] = CreateCard(charm, new Vector2(0f, 185f - i * 130f));
+                cards[i] = CreateCard(charm, new Vector2(i % 2 == 0 ? -400f : 400f, 185f - i / 2 * 130f)); // two columns
             }
 
             RuntimeUI.CreateButton(panel.transform, "Back", new Vector2(0f, -360f), new Vector2(400f, 80f), onBack);
@@ -49,15 +49,18 @@ namespace Script.ManagerGame
 
         private Card CreateCard(CharmType charm, Vector2 position)
         {
-            Card card = new Card { Panel = RuntimeUI.CreatePanel(panel.transform, position, new Vector2(860f, 116f), RuntimeUI.CardTint) };
+            Card card = new Card { Panel = RuntimeUI.CreatePanel(panel.transform, position, new Vector2(740f, 116f), RuntimeUI.CardTint) };
             Transform parent = card.Panel.transform;
-            card.Icon = RuntimeUI.CreateIcon(parent, RuntimeUI.CharmIcon(charm), new Vector2(-365f, 0f), 80f);
-            card.Title = RuntimeUI.CreateLabel(parent, "", new Vector2(-65f, 22f), new Vector2(480f, 46f), 36f);
-            card.Detail = RuntimeUI.CreateLabel(parent, "", new Vector2(-65f, -24f), new Vector2(480f, 40f), 25f);
+            card.Icon = RuntimeUI.CreateIcon(parent, RuntimeUI.CharmIcon(charm), new Vector2(-305f, 0f), 80f);
+            card.Title = RuntimeUI.CreateLabel(parent, "", new Vector2(-55f, 22f), new Vector2(390f, 46f), 34f);
+            card.Detail = RuntimeUI.CreateLabel(parent, "", new Vector2(-55f, -24f), new Vector2(390f, 40f), 23f);
+            card.Detail.enableAutoSizing = true;
+            card.Detail.fontSizeMin = 16f;
+            card.Detail.fontSizeMax = 23f;
             card.Title.alignment = card.Detail.alignment = TextAlignmentOptions.Left;
             card.Title.color = card.Detail.color = RuntimeUI.DarkText;
             card.Title.fontStyle = FontStyles.Bold;
-            card.Button = RuntimeUI.CreateButton(parent, "", new Vector2(310f, 0f), new Vector2(200f, 80f), () =>
+            card.Button = RuntimeUI.CreateButton(parent, "", new Vector2(270f, 0f), new Vector2(170f, 80f), () =>
             {
                 Charms.Toggle(charm);
                 Refresh();
@@ -87,7 +90,7 @@ namespace Script.ManagerGame
                 cards[i].Panel.color = worn ? Color.white : RuntimeUI.CardTint;
                 cards[i].Icon.color = found ? Color.white : Color.black;
                 cards[i].Title.text = found ? Charms.All[i].Name : "???";
-                cards[i].Detail.text = found ? Charms.All[i].Description : "Not found yet";
+                cards[i].Detail.text = found ? Charms.All[i].Description : Charms.Hint(charm);
                 cards[i].Button.gameObject.SetActive(found);
                 cards[i].Button.interactable = worn || Charms.SlotFree; // both slots full: take one off first
                 cards[i].ButtonLabel.text = worn ? "Take off" : "Wear";
