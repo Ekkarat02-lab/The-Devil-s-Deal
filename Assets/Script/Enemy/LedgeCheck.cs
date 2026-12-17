@@ -37,7 +37,7 @@ public static class LedgeCheck
     private const float WallMinHeight = 0.3f; // a seam between two floor tiles can also push straight sideways, at the feet
     private static readonly List<ContactPoint2D> contacts = new List<ContactPoint2D>();
 
-    // True when a patrol can't go on this way: a ledge, or a wall it is already pressed against.
+    // True when a patrol can't go on this way: a ledge, or a wall or another enemy it is already pressed against.
     public static bool Blocked(Collider2D body, float directionX, LayerMask ground)
     {
         if (AtLedge(body, directionX, ground))
@@ -51,7 +51,7 @@ public static class LedgeCheck
         }
 
         ContactFilter2D filter = new ContactFilter2D { useTriggers = false };
-        filter.SetLayerMask(ground);
+        filter.SetLayerMask(ground | 1 << 7); // Enemies: two that met kept pushing each other for good
         body.attachedRigidbody.GetContacts(filter, contacts);
         foreach (ContactPoint2D contact in contacts)
         {

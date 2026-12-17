@@ -96,6 +96,8 @@ namespace Script.ManagerGame
             }
         }
 
+        public int Number => number;
+
         public bool IsReached => savedScene == gameObject.scene.name && reached.ContainsKey(number);
 
         private void ShowReached()
@@ -198,13 +200,20 @@ namespace Script.ManagerGame
             }
         }
 
-        public static void MoveToSaved(Transform player)
+        // False when there is no checkpoint to start at.
+        public static bool MoveToSaved(Transform player)
         {
             if (savedScene != player.gameObject.scene.name || !reached.TryGetValue(selected, out Vector3 position))
             {
-                return;
+                return false;
             }
 
+            Place(player, position);
+            return true;
+        }
+
+        public static void Place(Transform player, Vector3 position)
+        {
             player.position = position;
 
             // Snap the camera too, otherwise CameraFollow pans all the way from the level start.

@@ -1,11 +1,15 @@
+using System.Collections.Generic;
 using Script.ManagerGame;
+using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 using UnityEngine.UI;
 
 namespace Script.World
 {
     // Map of a level made of CameraRooms, opened by PauseMenu (M). Only rooms the player has been in are shown.
+    // At a checkpoint, the numbers on it travel to the other checkpoints that have been reached.
     // Drawn from the level's own tiles each time it opens, one pixel per tile, so editing a room needs no work here.
     public class WorldMap : MonoBehaviour
     {
@@ -20,6 +24,8 @@ namespace Script.World
 
         private GameObject panel;
         private RawImage picture;
+        private TextMeshProUGUI travelLabel;
+        private readonly List<GameObject> travelButtons = new List<GameObject>();
         private Texture2D texture;
         private Color32[] pixels;
         private RectInt area;
@@ -41,6 +47,7 @@ namespace Script.World
                 new Vector2(0f, -390f), new Vector2(1400f, 60f), 34f);
             picture = RuntimeUI.CreateRect("Picture", panel.transform, Vector2.zero, Vector2.zero).gameObject.AddComponent<RawImage>();
             picture.raycastTarget = false;
+            travelLabel = RuntimeUI.CreateLabel(panel.transform, "", new Vector2(0f, -345f), new Vector2(1400f, 50f), 30f);
             panel.SetActive(false);
         }
 
@@ -51,6 +58,7 @@ namespace Script.World
         public void Open()
         {
             Draw();
+            PlaceTravelButtons();
             panel.SetActive(true);
         }
 
@@ -76,13 +84,11 @@ namespace Script.World
 
             foreach (DashWall wall in FindObjectsByType<DashWall>()) DrawBlocked(wall.gameObject);
             foreach (ShortcutGate gate in FindObjectsByType<ShortcutGate>()) DrawBlocked(gate.gameObject);
-            foreach (Checkpoint checkpoint in FindObjectsByType<Checkpoint>())
-            {
-                if (checkpoint.IsReached) Fill(new Rect((Vector2)checkpoint.transform.position - new Vector2(1f, 2f), new Vector2(2f, 4f)), Flag);
-            }
 
+            // Larger in a larger world, where a tile is only a pixel or two.
+            float mark = Mathf.Max(1f, area.width / 400f);
             GameObject player = GameObject.FindGameObjectWithTag("Player");
-            if (player != null) Fill(new Rect((Vector2)player.transform.position - new Vector2(1.5f, 3.5f), new Vector2(3f, 5f)), PlayerMark);
+            if (player != null) Fill(new Rect((Vector2)player.transform.position - new Vector2(1.5f * mark, 3.5f), new Vector2(3f, 5f) * mark), PlayerMark);
 
             Destroy(texture);
             texture = new Texture2D(area.width, area.height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
@@ -90,6 +96,45 @@ namespace Script.World
             texture.Apply();
             picture.texture = texture;
             picture.rectTransform.sizeDelta = (Vector2)area.size * Mathf.Min(MaxSize.x / area.width, MaxSize.y / area.height);
+        }
+
+        private const float TravelReach = 5f;
+
+        private void PlaceTravelButtons()
+        {
+            foreach (GameObject button in travelButtons) Destroy(button);
+            travelButtons.Clear();
+
+            // Only from a checkpoint: travelling loads the scene again, which heals like a respawn and would be a way out of any fight.
+            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            Checkpoint here = null;
+            Checkpoint[] all = FindObjectsByType<Checkpoint>();
+            foreach (Checkpoint checkpoint in all)
+            {
+                if (checkpoint.IsReached && player != null && Vector2.Distance(checkpoint.transform.position, player.transform.position) < TravelReach) here = checkpoint;
+            }
+
+            foreach (Checkpoint checkpoint in all)
+            {
+                if (!checkpoint.IsReached) continue;
+                int number = checkpoint.Number;
+                Vector2 place = ((Vector2)checkpoint.transform.position - area.position) / area.size - new Vector2(0.5f, 0.5f);
+                Button button = RuntimeUI.CreateButton(picture.transform, number.ToString(), place * picture.rectTransform.sizeDelta, new Vector2(44f, 38f), () => Travel(number));
+                TMP_Text label = button.GetComponentInChildren<TMP_Text>();
+                RuntimeUI.Stretch((RectTransform)label.transform);
+                label.fontSize = 24f;
+                label.color = Color.white;
+                button.image.color = Flag;
+                button.interactable = here != null && checkpoint != here;
+                travelButtons.Add(button.gameObject);
+            }
+            travelLabel.text = here != null ? "Click a number to travel there" : "Stand at a checkpoint to travel";
+        }
+
+        private static void Travel(int checkpointNumber)
+        {
+            Checkpoint.Select(checkpointNumber);
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); // closes the map and unpauses
         }
 
         private void DrawRoom(CameraRoom room, TilemapCollider2D[] ground)

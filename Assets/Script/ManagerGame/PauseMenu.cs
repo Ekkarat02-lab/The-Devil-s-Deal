@@ -15,6 +15,7 @@ namespace Script.ManagerGame
         private GameObject panel;
         private ShopMenu shop;
         private CharmMenu charms;
+        private ControlsMenu controls;
         private WorldMap map;
         private EndScreen end;
         private static PauseMenu instance;
@@ -49,14 +50,15 @@ namespace Script.ManagerGame
 
             Vector2 buttonSize = new Vector2(400f, 80f);
             RuntimeUI.CreatePanel(panel.transform, new Vector2(0f, -15f), new Vector2(520f, 900f), RuntimeUI.PanelTint);
-            RuntimeUI.CreateLabel(panel.transform, "Paused", new Vector2(0f, 350f), new Vector2(600f, 100f), 64f)
+            RuntimeUI.CreateLabel(panel.transform, "Paused", new Vector2(0f, 360f), new Vector2(600f, 100f), 64f)
                 .fontStyle = TMPro.FontStyles.Bold;
-            RuntimeUI.CreateButton(panel.transform, "Resume", new Vector2(0f, 230f), buttonSize, Resume);
-            RuntimeUI.CreateButton(panel.transform, "Restart", new Vector2(0f, 130f), buttonSize, Restart);
-            RuntimeUI.CreateButton(panel.transform, "Shop", new Vector2(0f, 30f), buttonSize, OpenShop);
-            RuntimeUI.CreateButton(panel.transform, "Charms (C)", new Vector2(0f, -70f), buttonSize, OpenCharms);
-            mapButton = RuntimeUI.CreateButton(panel.transform, "Map (M)", new Vector2(0f, -170f), buttonSize, OpenMap);
-            RuntimeUI.CreateButton(panel.transform, "Main Menu", new Vector2(0f, -270f), buttonSize, MainMenu);
+            RuntimeUI.CreateButton(panel.transform, "Resume", new Vector2(0f, 255f), buttonSize, Resume);
+            RuntimeUI.CreateButton(panel.transform, "Restart", new Vector2(0f, 167f), buttonSize, Restart);
+            RuntimeUI.CreateButton(panel.transform, "Shop", new Vector2(0f, 79f), buttonSize, OpenShop);
+            RuntimeUI.CreateButton(panel.transform, "Charms (C)", new Vector2(0f, -9f), buttonSize, OpenCharms);
+            mapButton = RuntimeUI.CreateButton(panel.transform, "Map (M)", new Vector2(0f, -97f), buttonSize, OpenMap);
+            RuntimeUI.CreateButton(panel.transform, "Controls", new Vector2(0f, -185f), buttonSize, OpenControls);
+            RuntimeUI.CreateButton(panel.transform, "Main Menu", new Vector2(0f, -273f), buttonSize, MainMenu);
             volumeSlider = RuntimeUI.CreateVolumeSlider(panel.transform, new Vector2(0f, -390f), new Vector2(400f, 30f));
 
             panel.SetActive(false);
@@ -64,6 +66,8 @@ namespace Script.ManagerGame
             shop.Build(transform, BackFromShop);
             charms = gameObject.AddComponent<CharmMenu>();
             charms.Build(transform, BackFromCharms);
+            controls = gameObject.AddComponent<ControlsMenu>();
+            controls.Build(transform, BackFromControls);
             map = gameObject.AddComponent<WorldMap>();
             map.Build(transform);
             end = gameObject.AddComponent<EndScreen>();
@@ -83,6 +87,7 @@ namespace Script.ManagerGame
             panel.SetActive(false);
             shop.Close();
             charms.Close();
+            controls.Close();
             map.Close();
             end.Close();
             IsPaused = false;
@@ -128,6 +133,18 @@ namespace Script.ManagerGame
         {
             panel.SetActive(false);
             charms.Open();
+        }
+
+        private void OpenControls()
+        {
+            panel.SetActive(false);
+            controls.Open();
+        }
+
+        private void BackFromControls()
+        {
+            controls.Close();
+            panel.SetActive(true);
         }
 
         private void BackFromCharms()
@@ -188,6 +205,7 @@ namespace Script.ManagerGame
             panel.SetActive(false);
             shop.Close();
             charms.Close();
+            controls.Close();
             map.Close();
             end.Close();
             StartCoroutine(UnpauseAtEndOfFrame());

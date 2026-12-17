@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using Script.Enemy;
 using Script.player;
 using UnityEngine;
@@ -8,7 +9,7 @@ using Random = UnityEngine.Random;
 namespace Script.World
 {
     // What every boss shares: it waits for BossArena, then picks moves at random, each announced by its own colour,
-    // never the same one twice running, and turns faster at half health. Subclasses only supply the moves.
+    // never one of the last few again, and turns faster at half health. Subclasses only supply the moves.
     [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D), typeof(EnemyRecieveDamage))]
     public abstract class Boss : MonoBehaviour
     {
@@ -48,10 +49,11 @@ namespace Script.World
         private Vector3 baseScale;
         private bool passingThroughPlayer;
         private bool fighting;
-        private int lastMove = -1;
+        private readonly Queue<int> recentMoves = new Queue<int>();
 
         protected abstract Func<IEnumerator>[] Moves { get; }
 
+        protected float Health => damage.health;
         protected float Pace => phaseTwo ? phaseTwoPace : 1f;
         protected bool PlayerAlive => player != null && player.gameObject.activeInHierarchy;
         // Not body.bounds: that lags behind until the next physics step after a turn.
@@ -103,8 +105,9 @@ namespace Script.World
                 }
 
                 int move;
-                do move = Random.Range(0, Moves.Length); while (move == lastMove);
-                lastMove = move;
+                do move = Random.Range(0, Moves.Length); while (recentMoves.Contains(move));
+                recentMoves.Enqueue(move);
+                if (recentMoves.Count > Moves.Length / 2) recentMoves.Dequeue();
                 yield return Moves[move]();
                 yield return new WaitForSeconds(recovery * Pace);
             }

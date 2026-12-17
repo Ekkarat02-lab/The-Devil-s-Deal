@@ -5,12 +5,12 @@ using UnityEngine;
 
 namespace Script.World
 {
-    // A reward to find in a connected map: an ability, coins or a charm. The player has no double jump / dash in a scene
+    // A reward to find in a connected map: an ability, coins, a charm or more max HP. The player has no double jump / dash in a scene
     // that contains its pickup until it is taken; scenes without one (Level_1-5) are not affected.
     // Kept after a checkpoint respawn like dead enemies, lost on Restart.
     public class WorldPickup : MonoBehaviour
     {
-        private enum Reward { DoubleJump, Dash, Coins, Charm }
+        private enum Reward { DoubleJump, Dash, Coins, Charm, Heart }
 
         [SerializeField] private Reward reward;
         [Tooltip("Only for the Coins reward")]
@@ -52,6 +52,11 @@ namespace Script.World
             SetAbility(other.gameObject, true);
             if (reward == Reward.Coins) Inventory.AddCoins(coins);
             if (reward == Reward.Charm) Charms.Find(charm);
+            if (reward == Reward.Heart)
+            {
+                Inventory.AddHeart();
+                PlayerHealth.instance.AddMaxHealth(Inventory.HealthPerHeart);
+            }
             WorldSave.Save();
 
             PlayerHUD hud = other.GetComponent<PlayerHUD>();
@@ -70,6 +75,7 @@ namespace Script.World
             Reward.DoubleJump => "Double Jump\n<size=60%>Press jump again in the air</size>",
             Reward.Dash => "Dash\n<size=60%>Press 1. It breaks walls with red crystals</size>",
             Reward.Charm => Charms.All[(int)charm].Name + "\n<size=60%>" + Charms.All[(int)charm].Description + ". C: choose charms</size>",
+            Reward.Heart => "Heart\n<size=60%>+" + Inventory.HealthPerHeart + " max HP</size>",
             _ => "+" + coins + " coins"
         };
     }

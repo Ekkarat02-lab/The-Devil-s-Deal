@@ -57,6 +57,11 @@ namespace Script.ManagerGame
             new UpgradeInfo { Name = "Luck", Description = "+5% crit chance per level", BasePrice = 50 },
         };
 
+        // Hearts found in World_1 (WorldPickup), on top of the Vitality upgrade.
+        public const int HealthPerHeart = 20;
+        public static int Hearts { get; private set; }
+        public static void AddHeart() => Hearts++;
+
         public const int MaxUpgradeLevel = 5;
         public const int HealthPerUpgrade = 20;
         private static readonly int[] upgradeLevels = new int[Upgrades.Length];
@@ -117,6 +122,7 @@ namespace Script.ManagerGame
         public static void Reset()
         {
             Coins = 0;
+            Hearts = 0;
             System.Array.Clear(counts, 0, counts.Length);
             System.Array.Clear(upgradeLevels, 0, upgradeLevels.Length);
             Charms.Reset();
@@ -126,6 +132,7 @@ namespace Script.ManagerGame
         public static void Save(string prefix)
         {
             PlayerPrefs.SetInt(prefix + "coins", Coins);
+            PlayerPrefs.SetInt(prefix + "hearts", Hearts);
             for (int i = 0; i < counts.Length; i++) PlayerPrefs.SetInt(prefix + "item." + i, counts[i]);
             for (int i = 0; i < upgradeLevels.Length; i++) PlayerPrefs.SetInt(prefix + "upgrade." + i, upgradeLevels[i]);
             Charms.Save(prefix);
@@ -134,6 +141,7 @@ namespace Script.ManagerGame
         public static void Load(string prefix)
         {
             Coins = PlayerPrefs.GetInt(prefix + "coins", 0);
+            Hearts = PlayerPrefs.GetInt(prefix + "hearts", 0);
             for (int i = 0; i < counts.Length; i++) counts[i] = PlayerPrefs.GetInt(prefix + "item." + i, 0);
             for (int i = 0; i < upgradeLevels.Length; i++)
                 upgradeLevels[i] = Mathf.Clamp(PlayerPrefs.GetInt(prefix + "upgrade." + i, 0), 0, MaxUpgradeLevel);

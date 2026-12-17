@@ -13,6 +13,9 @@ namespace Script.ManagerGame
         [Tooltip("Horizontal distance between the Checkpoint buttons")]
         [SerializeField] private float checkpointButtonSpacing = 170f;
 
+        private const int CheckpointsPerRow = 5; // World_1 has nine: one row would be wider than a small window
+        private const float CheckpointRowHeight = 38f;
+
         private GameObject checkpointTemplate;
 
         private void Awake()
@@ -35,7 +38,7 @@ namespace Script.ManagerGame
             CreateCheckpointButtons();
         }
 
-        // One button per reached checkpoint, in a row centred where the template sits.
+        // One button per reached checkpoint, in rows centred where the template sits, each further row above the last.
         private void CreateCheckpointButtons()
         {
             if (checkpointTemplate == null)
@@ -53,8 +56,11 @@ namespace Script.ManagerGame
                 button.name = "checkpoint " + checkpointNumber;
                 button.SetActive(true);
 
-                float x = (i - (numbers.Count - 1) / 2f) * checkpointButtonSpacing;
-                ((RectTransform)button.transform).anchoredPosition = rowCentre + new Vector2(x, 0f);
+                // The top row holds the lowest numbers.
+                int rows = (numbers.Count - 1) / CheckpointsPerRow + 1, row = i / CheckpointsPerRow;
+                int inRow = Mathf.Min(CheckpointsPerRow, numbers.Count - row * CheckpointsPerRow);
+                float x = (i % CheckpointsPerRow - (inRow - 1) / 2f) * checkpointButtonSpacing;
+                ((RectTransform)button.transform).anchoredPosition = rowCentre + new Vector2(x, (rows - 1 - row) * CheckpointRowHeight);
                 button.GetComponentInChildren<TMP_Text>().text = "Checkpoint " + checkpointNumber;
                 button.GetComponent<Button>().onClick.AddListener(() => RestartFromCheckpoint(checkpointNumber));
             }

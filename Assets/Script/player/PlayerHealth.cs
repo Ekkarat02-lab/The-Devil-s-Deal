@@ -59,8 +59,8 @@ namespace Script.Player
             {
                 gameOverManager = FindAnyObjectByType<GameOver>(FindObjectsInactive.Include);
             }
-            // Vitality upgrades bought earlier in the run; levels add theirs through LevelUp.
-            initialHealth += Inventory.UpgradeLevel(UpgradeType.MaxHealth) * Inventory.HealthPerUpgrade;
+            // Vitality upgrades bought and hearts found earlier in the run; levels add theirs through LevelUp.
+            initialHealth += Inventory.UpgradeLevel(UpgradeType.MaxHealth) * Inventory.HealthPerUpgrade + Inventory.Hearts * Inventory.HealthPerHeart;
             currentHealth = initialHealth;
             if (healthSlider != null)
             {
@@ -70,7 +70,7 @@ namespace Script.Player
             UpdateHealthText();
         }
 
-        // Vitality bought in the shop mid-level: the new max HP comes filled.
+        // Vitality bought in the shop or a heart found mid-level: the new max HP comes filled.
         public void AddMaxHealth(int amount)
         {
             initialHealth += amount;

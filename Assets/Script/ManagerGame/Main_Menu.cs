@@ -41,19 +41,24 @@ namespace Script.ManagerGame
 
             // Shown only once a level has been reached before (saved by ExperienceManager on every level load).
             ExperienceManager.UpgradeOldSave();
-            Vector2 aside = Vector2.zero;
+            Vector2 step = new Vector2(continueButtonSize.x + 20f, 0f);
+            Vector2 middle = continueButtonPosition - step / 2f; // two buttons; three with Continue
             if (ExperienceManager.HasSavedGame)
             {
-                aside = new Vector2(continueButtonSize.x / 2f + 10f, 0f);
-                RuntimeUI.CreateButton(mainmenu.transform, "Continue", continueButtonPosition - aside, continueButtonSize,
+                middle = continueButtonPosition;
+                RuntimeUI.CreateButton(mainmenu.transform, "Continue", middle - step, continueButtonSize,
                     ExperienceManager.ContinueSavedGame);
             }
 
             LevelSelect levels = gameObject.AddComponent<LevelSelect>();
-            RuntimeUI.CreateButton(mainmenu.transform, "Levels", continueButtonPosition + aside, continueButtonSize, levels.Open);
+            RuntimeUI.CreateButton(mainmenu.transform, "Levels", middle, continueButtonSize, levels.Open);
+            ControlsMenu controls = gameObject.AddComponent<ControlsMenu>();
+            RuntimeUI.CreateButton(mainmenu.transform, "Controls", middle + step, continueButtonSize, controls.Open);
 
             BuildWorldButtons();
-            levels.Build(mainmenu.GetComponentInParent<Canvas>().rootCanvas.transform); // last: drawn over the rest
+            Transform canvas = mainmenu.GetComponentInParent<Canvas>().rootCanvas.transform; // last: drawn over the rest
+            levels.Build(canvas);
+            controls.Build(canvas, controls.Close);
         }
 
         // World_1, the connected map, has its own save: PLAY and Continue are for the levels.

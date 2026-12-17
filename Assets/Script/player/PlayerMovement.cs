@@ -97,7 +97,7 @@ namespace Script.Player
 
         private void Awake()
         {
-            Checkpoint.MoveToSaved(transform);
+            if (!Checkpoint.MoveToSaved(transform)) Script.World.PlayerStart.Place(transform);
 
             if (controller == null)
             {

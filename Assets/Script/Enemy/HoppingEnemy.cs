@@ -1,0 +1,92 @@
+using UnityEngine;
+
+namespace Script.Enemy
+{
+    // Slime: hops at the player it can see, otherwise about its start position. Never hops where there is no floor to land on.
+    // One still picture, so the hop is shown by squashing and stretching the child that holds it.
+    [RequireComponent(typeof(Rigidbody2D), typeof(EnemyRecieveDamage))]
+    public class HoppingEnemy : MonoBehaviour
+    {
+        [SerializeField] private float hopSpeed = 7f;
+        [SerializeField] private float hopStrength = 17f;
+        [SerializeField] private float rest = 0.9f;
+        [SerializeField] private float sightRadius = 12f;
+        [Tooltip("Never hops further than this from where it started")]
+        [SerializeField] private float leash = 12f;
+
+        private const float Windup = 0.3f;
+
+        private Rigidbody2D body;
+        private EnemyRecieveDamage damage;
+        private Collider2D target;
+        private Transform look;
+        private Vector3 lookScale;
+        private float homeX;
+        private float nextHop;
+        private bool grounded;
+        private ContactFilter2D floor;
+
+        private void Awake()
+        {
+            body = GetComponent<Rigidbody2D>();
+            damage = GetComponent<EnemyRecieveDamage>();
+            look = GetComponentInChildren<SpriteRenderer>().transform;
+            lookScale = look.localScale;
+            homeX = transform.position.x;
+            nextHop = Time.time + Random.Range(Windup, rest + Windup); // or a group would hop in step
+            floor.SetLayerMask(LedgeCheck.DefaultGround);
+            floor.SetNormalAngle(60f, 120f);
+            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            if (player != null) target = player.GetComponent<Collider2D>();
+        }
+
+        private void FixedUpdate()
+        {
+            bool wasGrounded = grounded;
+            grounded = body.linearVelocity.y < 0.5f && body.IsTouching(floor);
+            if (!grounded || damage.IsStaggered) return;
+
+            if (!wasGrounded) nextHop = Time.time + rest;
+            body.linearVelocity = new Vector2(0f, body.linearVelocity.y);
+            if (Time.time >= nextHop) Hop();
+        }
+
+        private void Hop()
+        {
+            nextHop = Time.time + rest;
+            float direction;
+            if (EnemySight.Sees((Vector2)transform.position + Vector2.up, target, sightRadius))
+            {
+                direction = Mathf.Sign(target.bounds.center.x - transform.position.x);
+                if (!CanLand(direction)) direction = 0f; // still hops, to show that it has seen the player
+            }
+            else
+            {
+                direction = Random.value < 0.5f ? -1f : 1f;
+                if (!CanLand(direction)) direction = -direction;
+                if (!CanLand(direction)) return;
+            }
+            body.linearVelocity = new Vector2(direction * hopSpeed, hopStrength);
+        }
+
+        private bool CanLand(float direction)
+        {
+            float reach = hopSpeed * 2f * hopStrength / (-Physics2D.gravity.y * body.gravityScale);
+            Vector2 from = (Vector2)transform.position + Vector2.up;
+            Vector2 landing = from + Vector2.right * (direction * reach);
+            // Pushed outside the leash by another enemy, it may still hop back.
+            return Mathf.Abs(landing.x - homeX) <= Mathf.Max(leash, Mathf.Abs(from.x - homeX)) &&
+                !EnemySight.Blocked(from, Vector2.right * direction, reach + 1.5f, target) &&
+                EnemySight.Blocked(landing, Vector2.down, 2f, target);
+        }
+
+        private void Update()
+        {
+            float tall = 1f + Mathf.Sin(Time.time * 4f) * 0.04f;
+            if (!grounded) tall = 1f + Mathf.Clamp(Mathf.Abs(body.linearVelocity.y) * 0.02f, 0f, 0.35f);
+            else if (nextHop - Time.time < Windup) tall = 0.7f;
+            float now = Mathf.Lerp(look.localScale.y / lookScale.y, tall, Time.deltaTime * 14f);
+            look.localScale = new Vector3(lookScale.x / Mathf.Sqrt(now), lookScale.y * now, lookScale.z);
+        }
+    }
+}
