@@ -13,6 +13,9 @@ namespace Script.World
     {
         private GameObject panel;
         private TextMeshProUGUI values;
+        private TextMeshProUGUI title;
+        private TextMeshProUGUI names;
+        private GameObject toWorld;
 
         public void Build(Transform parent, UnityAction keepPlaying, UnityAction mainMenu)
         {
@@ -22,11 +25,11 @@ namespace Script.World
             panel = backdrop.gameObject;
 
             RuntimeUI.CreatePanel(panel.transform, Vector2.zero, new Vector2(1000f, 760f), RuntimeUI.PanelTint);
-            RuntimeUI.CreateLabel(panel.transform, "World cleared", new Vector2(0f, 280f), new Vector2(900f, 110f), 76f)
-                .fontStyle = FontStyles.Bold;
+            title = RuntimeUI.CreateLabel(panel.transform, "World cleared", new Vector2(0f, 280f), new Vector2(900f, 110f), 76f);
+            title.fontStyle = FontStyles.Bold;
             RuntimeUI.CreateLabel(panel.transform, "Thank you for playing", new Vector2(0f, 195f), new Vector2(900f, 60f), 38f);
 
-            TextMeshProUGUI names = RuntimeUI.CreateLabel(panel.transform, "Time\nDeaths\nRooms found", new Vector2(-170f, 25f), new Vector2(340f, 220f), 46f);
+            names = RuntimeUI.CreateLabel(panel.transform, "Time\nDeaths\nRooms found", new Vector2(-170f, 25f), new Vector2(340f, 220f), 46f);
             names.alignment = TextAlignmentOptions.Left;
             values = RuntimeUI.CreateLabel(panel.transform, "", new Vector2(170f, 25f), new Vector2(340f, 220f), 46f);
             values.alignment = TextAlignmentOptions.Right;
@@ -34,6 +37,12 @@ namespace Script.World
             Vector2 buttonSize = new Vector2(400f, 80f);
             RuntimeUI.CreateButton(panel.transform, "Main Menu", new Vector2(0f, -170f), buttonSize, mainMenu);
             RuntimeUI.CreateButton(panel.transform, "Keep exploring", new Vector2(0f, -270f), buttonSize, keepPlaying);
+            // After the last level: the way on is the connected world.
+            toWorld = RuntimeUI.CreateButton(panel.transform, "Play the World", new Vector2(0f, 25f), buttonSize, () =>
+            {
+                if (WorldSave.Exists) WorldSave.Continue();
+                else WorldSave.StartNew();
+            }).gameObject;
             panel.SetActive(false);
         }
 
@@ -41,6 +50,18 @@ namespace Script.World
         {
             TimeSpan time = TimeSpan.FromSeconds(WorldSave.PlayTime);
             values.text = $"{(int)time.TotalHours}:{time:mm\\:ss}\n{WorldSave.Deaths}\n{CameraRoom.All.Count(room => room.Visited)} / {CameraRoom.All.Count}";
+            Show("World cleared", world: false);
+        }
+
+        // The last level is won.
+        public void OpenLevels() => Show("All levels cleared", world: true);
+
+        private void Show(string heading, bool world)
+        {
+            title.text = heading;
+            names.gameObject.SetActive(!world);
+            values.gameObject.SetActive(!world);
+            toWorld.SetActive(world);
             panel.SetActive(true);
         }
 

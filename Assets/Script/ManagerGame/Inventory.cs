@@ -94,6 +94,13 @@ namespace Script.ManagerGame
         }
 
         // False (and nothing spent) when the player can't afford it.
+        public static bool Spend(int amount)
+        {
+            if (Coins < amount) return false;
+            Coins -= amount;
+            return true;
+        }
+
         public static bool Buy(ItemType item)
         {
             int price = Items[(int)item].Price;
@@ -136,6 +143,7 @@ namespace Script.ManagerGame
             for (int i = 0; i < counts.Length; i++) PlayerPrefs.SetInt(prefix + "item." + i, counts[i]);
             for (int i = 0; i < upgradeLevels.Length; i++) PlayerPrefs.SetInt(prefix + "upgrade." + i, upgradeLevels[i]);
             Charms.Save(prefix);
+            Difficulty.Save(prefix);
         }
 
         public static void Load(string prefix)
@@ -146,6 +154,7 @@ namespace Script.ManagerGame
             for (int i = 0; i < upgradeLevels.Length; i++)
                 upgradeLevels[i] = Mathf.Clamp(PlayerPrefs.GetInt(prefix + "upgrade." + i, 0), 0, MaxUpgradeLevel);
             Charms.Load(prefix);
+            Difficulty.Load(prefix);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

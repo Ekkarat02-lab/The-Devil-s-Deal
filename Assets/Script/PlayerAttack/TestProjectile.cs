@@ -17,13 +17,14 @@ namespace Script.PlayerAttack
             // Only an enemy uses up the slash: touching the ground, a checkpoint or a potion first used to
             // destroy it without dealing any damage.
             // Destroy is deferred: hitting body + hitBox in the same step used to deal damage twice.
-            if (hasHit || enemy == null)
+            if (hasHit || enemy == null || enemy.IsDodging)
             {
                 return;
             }
 
             hasHit = true;
             enemy.DealDamage(damage);
+            if (Script.Player.PlayerFocus.Instance != null) Script.Player.PlayerFocus.Instance.GainFromHit();
             OnHit?.Invoke();
             Script.player.CameraFollow.Shake(0.1f, 0.08f);
             Destroy(gameObject);

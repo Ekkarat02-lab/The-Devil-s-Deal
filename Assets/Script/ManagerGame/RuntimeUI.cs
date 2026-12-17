@@ -135,6 +135,57 @@ namespace Script.ManagerGame
             ".....oo.....",
         };
 
+        // Quick Focus charm: a healing cross.
+        private static readonly string[] FocusRows =
+        {
+            "....oooo....",
+            "....ohgo....",
+            "....oggo....",
+            "....oggo....",
+            "oooooggooooo",
+            "ohgggggggggo",
+            "oggggggggggo",
+            "oooooggooooo",
+            "....oggo....",
+            "....oggo....",
+            "....oggo....",
+            "....oooo....",
+        };
+
+        // Mirror Blade charm: a glass sword.
+        private static readonly string[] MirrorRows =
+        {
+            ".........ooo",
+            "........ohgo",
+            ".......ohgo.",
+            "......ohgo..",
+            ".....ohgo...",
+            "....ohgo....",
+            "..o.ohgo....",
+            "..oohgo.....",
+            "...occo.....",
+            "..occoo.....",
+            ".occo.oo....",
+            ".ooo........",
+        };
+
+        // Fury charm.
+        private static readonly string[] FlameRows =
+        {
+            ".....o......",
+            "....oro.....",
+            "....orro....",
+            "...orrro.o..",
+            "..orrpro.oo.",
+            "..orppprorro",
+            ".orpphpprro.",
+            ".orphhhpro..",
+            ".orphhhpro..",
+            "..orphhpro..",
+            "...orrrro...",
+            "....oooo....",
+        };
+
         // Bloodthirst charm.
         private static readonly string[] DropRows =
         {
@@ -155,6 +206,7 @@ namespace Script.ManagerGame
         private static Sprite boot;
         private static Sprite shield;
         private static Sprite drop;
+        private static Sprite focus, mirror, flame;
         private static Sprite stone;
         private static Sprite clover;
         private static Sprite bottle;
@@ -176,6 +228,9 @@ namespace Script.ManagerGame
             CharmType.LongBlade => UpgradeIcon(UpgradeType.Damage),
             CharmType.SpringBoots => boot != null ? boot : boot = PixelSprite(BootRows, 0f),
             CharmType.IronSkin => shield != null ? shield : shield = PixelSprite(ShieldRows, 0f),
+            CharmType.QuickFocus => focus != null ? focus : focus = PixelSprite(FocusRows, 0f),
+            CharmType.MirrorBlade => mirror != null ? mirror : mirror = PixelSprite(MirrorRows, 0f),
+            CharmType.Fury => flame != null ? flame : flame = PixelSprite(FlameRows, 0f),
             _ => drop != null ? drop : drop = PixelSprite(DropRows, 0f),
         };
 

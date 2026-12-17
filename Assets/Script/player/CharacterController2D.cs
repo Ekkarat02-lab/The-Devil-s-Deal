@@ -23,6 +23,13 @@ namespace Script.player
         [Tooltip("Rounds the corners of the player's box so it slides over seams between ground pieces")]
         [SerializeField] private float colliderEdgeRadius = 0.15f;
 
+        [Header("Wall (once the Climbing Claws are found)")]
+        [SerializeField] private float wallSlideSpeed = 4f;
+        [Tooltip("Speed away from the wall on a wall jump")]
+        [SerializeField] private float wallJumpPush = 13f;
+        [Tooltip("Seconds before the player can steer back to the wall")]
+        [SerializeField] private float wallJumpTime = 0.14f;
+
         public AudioSource walkingSound;
         // true = the jump started in the air (double jump or coyote jump), where the Animator's
         // "jump && Grounded" transition can't fire and the jump pose must be played directly.
@@ -38,6 +45,13 @@ namespace Script.player
         private bool awaitingTakeoff;
         private int currentDoubleJumps;
         public bool DoubleJumpUnlocked { get; set; } = true; // WorldPickup takes it away until found
+        // Only WorldPickup gives it: Level_1-5 were not built for climbing.
+        public bool WallJumpUnlocked { get; set; }
+        public bool WallSliding { get; private set; }
+        private float wallSide;
+        private float lastWallTime = float.NegativeInfinity;
+        private float steerAgainAt;
+        private readonly RaycastHit2D[] wallHits = new RaycastHit2D[4];
         private float lastGroundedTime = float.NegativeInfinity;
         private bool groundJumpAvailable;
         private bool jumpRising;
@@ -121,6 +135,8 @@ namespace Script.player
                 crouch = true;
             }
 
+            if (Time.time < steerAgainAt) return;
+
             // Same on the ground and in the air: full control over where a jump lands.
             float smoothedHorizontalSpeed = Mathf.SmoothDamp(
                 rigidbody2D.linearVelocity.x,
@@ -129,6 +145,34 @@ namespace Script.player
                 movementSmoothing);
 
             rigidbody2D.linearVelocity = new Vector2(smoothedHorizontalSpeed, rigidbody2D.linearVelocity.y);
+            UpdateWall(horizontalInput);
+        }
+
+        // Pushing against a wall in the air: slides down it slowly and can jump off it, as often as it likes.
+        private void UpdateWall(float horizontalInput)
+        {
+            WallSliding = false;
+            if (!WallJumpUnlocked || grounded || Mathf.Abs(horizontalInput) < 0.1f || !TouchesWall(Mathf.Sign(horizontalInput))) return;
+
+            wallSide = Mathf.Sign(horizontalInput);
+            lastWallTime = Time.time;
+            if (rigidbody2D.linearVelocity.y > 0f) return;
+
+            WallSliding = true;
+            currentDoubleJumps = 0;
+            rigidbody2D.linearVelocity = new Vector2(rigidbody2D.linearVelocity.x, Mathf.Max(rigidbody2D.linearVelocity.y, -wallSlideSpeed));
+        }
+
+        private bool TouchesWall(float side)
+        {
+            ContactFilter2D walls = new ContactFilter2D { useTriggers = false };
+            walls.SetLayerMask(LedgeCheck.DefaultGround);
+            int count = rigidbody2D.Cast(new Vector2(side, 0f), walls, wallHits, 0.15f);
+            for (int i = 0; i < count; i++)
+            {
+                if (Mathf.Abs(wallHits[i].normal.x) > 0.9f && !wallHits[i].collider.usedByEffector) return true;
+            }
+            return false;
         }
 
         public void Move(float horizontalInput, bool crouch, bool jump)
@@ -153,6 +197,18 @@ namespace Script.player
                 awaitingTakeoff = true;
                 PerformJump();
                 Jumped?.Invoke(fromAir);
+                return true;
+            }
+
+            if (Time.time - lastWallTime <= coyoteTime)
+            {
+                lastWallTime = float.NegativeInfinity;
+                WallSliding = false;
+                currentDoubleJumps = 0;
+                steerAgainAt = Time.time + wallJumpTime;
+                PerformJump();
+                rigidbody2D.linearVelocity = new Vector2(-wallSide * wallJumpPush, rigidbody2D.linearVelocity.y);
+                Jumped?.Invoke(true);
                 return true;
             }
 
@@ -216,6 +272,7 @@ namespace Script.player
         {
             rigidbody2D.linearVelocity = velocity;
             horizontalVelocity = 0f;
+            steerAgainAt = 0f;
             jumpRising = false;
             if (refreshDoubleJump) currentDoubleJumps = 0;
         }

@@ -12,7 +12,8 @@ namespace Script.World
     //   grey = vanishes and strikes from behind, blue = throws swords along the floor (jump) or at head height (don't),
     //   green = swords gather above the player and fly at them one by one, orange = drops on the player from above,
     //   red = waits to be hit, and answers from behind.
-    // From half health there is more of each, and the drop sends a sword out to both sides.
+    // From half health there is more of each, the drop sends a sword out to both sides, and a harmless mirror image
+    // strikes from the other side: the violet one you can see through.
     public class BladeBoss : Boss
     {
         [Header("Moves")]
@@ -34,6 +35,8 @@ namespace Script.World
         [SerializeField] private float strikeDistance = 6f;
         [Tooltip("Seconds between appearing behind the player and the strike")]
         [SerializeField] private float strikeWarning = 0.6f;
+        [Tooltip("Phase 2, with a mirror image on the other side: time to see which one is real")]
+        [SerializeField] private float imageWarning = 0.85f;
         [SerializeField] private float thrownSpeed = 15f;
         [Tooltip("Swords that gather above the player; two more in phase 2")]
         [SerializeField] private int huntCount = 5;
@@ -55,6 +58,9 @@ namespace Script.World
         private static readonly Color HuntColor = new Color(0.2f, 1f, 0.35f);
         private static readonly Color PlungeColor = new Color(1f, 0.5f, 0.1f);
         private static readonly Color CounterColor = new Color(1f, 0.1f, 0.1f);
+        private static readonly Color ImageColor = new Color(0.7f, 0.55f, 1f, 0.65f);
+        private static readonly Color SteelColor = new Color(0.8f, 0.9f, 1f);
+        private static readonly Color SmokeColor = new Color(0.8f, 0.65f, 1f);
 
         // Above the floor: one to jump over, one that passes over a standing player.
         private const float LowThrow = 1.2f;
@@ -67,10 +73,14 @@ namespace Script.World
         private const float RaisedPoint = 0.68f;
         private const float StrikePoint = 0.73f;
 
+        protected override string DefaultTitle => "The Red Blade";
         protected override Func<IEnumerator>[] Moves => new Func<IEnumerator>[] { Lunges, Swords, Vanish, Throws, Hunt, Plunge, Counter };
+        protected override bool IsRanged(int move) => move == 1 || move == 3 || move == 4; // Swords, Throws, Hunt
 
         private readonly List<BulletController> hanging = new List<BulletController>();
         private float huntX; // the middle of the swords above the player
+        private SpriteRenderer image;
+        private float mirrorX;
 
         protected override void Awake()
         {
@@ -78,13 +88,55 @@ namespace Script.World
             blade.enabled = false;
         }
 
-        // Killed in the middle of a move: the swords it had not thrown yet would hang there forever.
-        private void OnDestroy()
+        // The swords it had not thrown yet would hang there forever.
+        protected override void Interrupt()
         {
+            base.Interrupt();
+            blade.enabled = false;
+            LowerSword();
             foreach (BulletController sword in hanging)
             {
                 if (sword != null) Destroy(sword.gameObject);
             }
+            hanging.Clear();
+            RemoveImage();
+        }
+
+        // Bent over the sword: the last picture of the attack.
+        protected override void Kneel()
+        {
+            PlayAttack(0.95f, 0.96f, 1f);
+            animator.speed = 0f;
+        }
+
+        private void ShowImage(float x)
+        {
+            mirrorX = x;
+            image = new GameObject("Mirror Image").AddComponent<SpriteRenderer>();
+            image.sortingLayerID = sprite.sortingLayerID;
+            image.sortingOrder = sprite.sortingOrder;
+            LateUpdate();
+        }
+
+        private void RemoveImage()
+        {
+            if (image != null) Destroy(image.gameObject);
+            image = null;
+        }
+
+        // Does what the boss does, mirrored.
+        private void LateUpdate()
+        {
+            if (image == null) return;
+            image.sprite = sprite.sprite;
+            image.flipX = sprite.flipX;
+            Color color = ImageColor;
+            color.a *= sprite.color.a;
+            image.color = color;
+            Vector3 position = transform.position;
+            image.transform.position = new Vector3(2f * mirrorX - position.x, position.y, position.z);
+            Vector3 scale = transform.localScale;
+            image.transform.localScale = new Vector3(-scale.x, scale.y, scale.z);
         }
 
         // Hangs there, harmless, until Launch.
@@ -95,6 +147,7 @@ namespace Script.World
             sword.bulletSpeed = speed;
             sword.enabled = false; // it flies when its Start runs
             sword.GetComponent<Collider2D>().enabled = false;
+            EnemyFx.Trail(sword.gameObject, SteelColor, 0.5f);
             hanging.Add(sword);
             return sword;
         }
@@ -163,20 +216,29 @@ namespace Script.World
             // Behind the player, or in front when the wall is too close.
             float behind = Mathf.Abs(Mathf.DeltaAngle(player.eulerAngles.y, 180f)) < 90f ? 1f : -1f;
             float x = player.position.x + behind * strikeDistance;
-            if (x != InsideRoom(x)) x = player.position.x - behind * strikeDistance;
+            float front = player.position.x - behind * strikeDistance;
+            bool mirrored = phaseTwo && x == InsideRoom(x) && front == InsideRoom(front); // cornered: it could only be the other one
+            if (x != InsideRoom(x) || mirrored && UnityEngine.Random.value < 0.5f) x = front;
             MoveTo(x);
             FacePlayer();
             MoveTo(x);
             rigidbody2D.simulated = true;
+            if (mirrored) ShowImage(player.position.x);
 
+            Smoke();
             PlaySound(vanishSound);
             yield return Fade(0f, 1f, 0.15f);
-            yield return RaiseSword(StrikeColor, strikeWarning);
+            yield return RaiseSword(StrikeColor, mirrored ? imageWarning / Pace : strikeWarning);
             yield return Swing(FacePlayer() * lungeSpeed * 0.5f, swingTime);
+            RemoveImage();
         }
+
+        // Where it vanishes or comes back.
+        private void Smoke() => EnemyFx.Burst(sprite, body.bounds.center, SmokeColor, 50, 6f, 0.7f, -0.3f);
 
         private IEnumerator Disappear()
         {
+            Smoke();
             PlaySound(vanishSound);
             yield return Fade(1f, 0f, 0.35f);
             rigidbody2D.simulated = false; // can't be hit or bumped into while away
@@ -264,6 +326,7 @@ namespace Script.World
             rigidbody2D.gravityScale = 0f;
             rigidbody2D.simulated = true;
             rigidbody2D.linearVelocity = Vector2.zero;
+            Smoke();
             PlaySound(vanishSound);
             yield return Fade(0f, 1f, 0.15f);
             yield return RaiseSword(PlungeColor, strikeWarning);
@@ -280,6 +343,7 @@ namespace Script.World
 
             PlaySound(swordsSound);
             CameraFollow.Shake(0.3f, 0.35f);
+            EnemyFx.Burst(sprite, new Vector2(BodyX, body.bounds.min.y), PlungeColor, 40, 9f, 0.6f, 2f);
             if (phaseTwo)
             {
                 Vector2 low = new Vector2(BodyX, room.min.y + LowThrow);
@@ -340,6 +404,7 @@ namespace Script.World
         private IEnumerator Swing(float speed, float seconds)
         {
             PlaySound(swingSound);
+            EnemyFx.Burst(sprite, new Vector2(BodyX, body.bounds.min.y), EnemyFx.Dust, 10, 4f, 0.4f, 1f);
             PlayAttack(StrikePoint, 0.99f, seconds + 0.1f);
             blade.enabled = true;
             velocityX = speed;

@@ -9,8 +9,10 @@ namespace Script.ManagerGame
     {
         private GameObject panel;
 
-        public void Build(Transform canvas)
+        // pick: what a level button does; GameSetup comes in between on the Main Menu.
+        public void Build(Transform canvas, System.Action<int> pick = null)
         {
+            pick ??= ExperienceManager.PlayLevel;
             RectTransform backdrop = RuntimeUI.CreateRect("Levels", canvas, Vector2.zero, Vector2.zero);
             RuntimeUI.Stretch(backdrop);
             backdrop.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.75f);
@@ -30,7 +32,7 @@ namespace Script.ManagerGame
                 string state = !unlocked ? "Locked"
                     : (level < ExperienceManager.LevelReached ? "Cleared" : "New") + "\nStart at Lv " + ExperienceManager.StartLevelOf(level);
                 Button button = RuntimeUI.CreateButton(panel.transform, "Level " + level + "\n<size=75%>" + state + "</size>",
-                    new Vector2(-480f + i % 4 * 320f, top - 235f - i / 4 * 170f), new Vector2(300f, 150f), () => ExperienceManager.PlayLevel(level));
+                    new Vector2(-480f + i % 4 * 320f, top - 235f - i / 4 * 170f), new Vector2(300f, 150f), () => pick(level));
                 button.interactable = unlocked;
             }
 

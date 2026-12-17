@@ -26,11 +26,12 @@ namespace Script.player
 
         // Near-freeze for a few hundredths of a second when a hit lands, which gives it weight.
         // Not 0: the pause menu takes timeScale 0 as another screen having stopped the game and would ignore Esc.
-        public static void HitStop(float seconds)
+        // With a higher scale it is slow motion (a boss's death). A shorter one never cuts a longer one off.
+        public static void HitStop(float seconds, float scale = 0.05f)
         {
-            if (current == null || Script.ManagerGame.PauseMenu.IsPaused) return;
+            if (current == null || Script.ManagerGame.PauseMenu.IsPaused || Time.unscaledTime + seconds < hitStopUntil) return;
             hitStopUntil = Time.unscaledTime + seconds;
-            Time.timeScale = 0.05f;
+            Time.timeScale = scale;
         }
 
         private void Update()

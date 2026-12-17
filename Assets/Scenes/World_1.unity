@@ -1338,6 +1338,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: BladeBoss
       objectReference: {fileID: 0}
+    - target: {fileID: 3665005093983986068, guid: 493744fa45009bb4681b8896761a848b, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3665005093983986068, guid: 493744fa45009bb4681b8896761a848b, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8175359732456210692, guid: 493744fa45009bb4681b8896761a848b, type: 3}
       propertyPath: m_LocalPosition.x
       value: 230
@@ -3312,6 +3320,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3426925704435001206, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -6090,6 +6106,14 @@ PrefabInstance:
     - target: {fileID: 2948948938762034940, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_Name
       value: redblade
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8527770316180155848, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_LocalPosition.x
@@ -11408,6 +11432,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: redblade
       objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8527770316180155848, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_LocalPosition.x
       value: 152
@@ -11570,6 +11602,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3426925704435001206, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -11949,6 +11989,14 @@ PrefabInstance:
     - target: {fileID: 2948948938762034940, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_Name
       value: redblade
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8527770316180155848, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_LocalPosition.x
@@ -12551,6 +12599,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3426925704435001206, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -13404,6 +13460,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3426925704435001206, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -14860,6 +14924,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3426925704435001206, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -18112,6 +18184,14 @@ PrefabInstance:
       propertyPath: m_Color.r
       value: 0.5
       objectReference: {fileID: 0}
+    - target: {fileID: 1938490112860632143, guid: f183bf5bee9e3e54d8034b756d7fd0d5, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1938490112860632143, guid: f183bf5bee9e3e54d8034b756d7fd0d5, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 2243594410880462425, guid: f183bf5bee9e3e54d8034b756d7fd0d5, type: 3}
       propertyPath: expAmount
       value: 450
@@ -18443,7 +18523,7 @@ Camera:
   far clip plane: 1000
   field of view: 60
   orthographic: 1
-  orthographic size: 9
+  orthographic size: 8.5
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -18998,6 +19078,18 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 2983273971234278621, guid: f5f3a269945b245499f83e81238f4f89, type: 3}
     - target: {fileID: 2679890364271363097, guid: db6b6cdebb532c54b81c946dbf73609a, type: 3}
+      propertyPath: animator
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 2679890364271363097, guid: db6b6cdebb532c54b81c946dbf73609a, type: 3}
+      propertyPath: controller
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 2679890364271363097, guid: db6b6cdebb532c54b81c946dbf73609a, type: 3}
+      propertyPath: smokeAnimator
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 2679890364271363097, guid: db6b6cdebb532c54b81c946dbf73609a, type: 3}
       propertyPath: safeFallHeight
       value: 80
       objectReference: {fileID: 0}
@@ -19027,7 +19119,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8639681547057748017, guid: db6b6cdebb532c54b81c946dbf73609a, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 4
+      value: 2.141761
       objectReference: {fileID: 0}
     - target: {fileID: 8639681547057748017, guid: db6b6cdebb532c54b81c946dbf73609a, type: 3}
       propertyPath: m_LocalPosition.z
@@ -20803,6 +20895,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -21941,6 +22041,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3426925704435001206, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -25514,6 +25622,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -28588,6 +28704,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -29053,6 +29177,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3426925704435001206, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -30735,6 +30867,14 @@ PrefabInstance:
     - target: {fileID: 2948948938762034940, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_Name
       value: redblade
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8527770316180155848, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_LocalPosition.x
@@ -34257,6 +34397,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: redblade
       objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8527770316180155848, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_LocalPosition.x
       value: 158
@@ -35104,6 +35252,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3426925704435001206, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -37559,6 +37715,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -38213,6 +38377,14 @@ PrefabInstance:
     - target: {fileID: 2948948938762034940, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_Name
       value: redblade
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8527770316180155848, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_LocalPosition.x
@@ -39484,6 +39656,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -40181,6 +40361,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -40518,6 +40706,14 @@ PrefabInstance:
     - target: {fileID: 2948948938762034940, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_Name
       value: redblade
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8527770316180155848, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_LocalPosition.x
@@ -41339,6 +41535,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: redblade
       objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8527770316180155848, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_LocalPosition.x
       value: -232
@@ -41439,6 +41643,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3426925704435001206, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -44445,6 +44657,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -45345,6 +45565,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3426925704435001206, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -47437,6 +47665,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -48066,6 +48302,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: redblade
       objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8527770316180155848, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_LocalPosition.x
       value: 144
@@ -48166,6 +48410,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3426925704435001206, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -51559,6 +51811,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: redblade
       objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8527770316180155848, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_LocalPosition.x
       value: -278
@@ -52088,6 +52348,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3426925704435001206, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -54050,6 +54318,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -54610,6 +54886,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3426925704435001206, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -63772,6 +64056,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -65985,6 +66277,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -66912,6 +67212,8 @@ MonoBehaviour:
 
     <size=60%>The seal on the throne is broken</size>'
   endsGame: 0
+  givesCharm: 1
+  charm: 5
 --- !u!61 &1687913697
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -67576,6 +67878,63 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!1001 &1704199301
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 610424495405489739, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 610424495405489739, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 610424495405489739, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 610424495405489739, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 610424495405489739, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 610424495405489739, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 610424495405489739, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 610424495405489739, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 610424495405489739, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 610424495405489739, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5410079772545378956, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_Name
+      value: World_1 Life
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
 --- !u!1001 &1704269280
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -68738,6 +69097,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: redblade
       objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8527770316180155848, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_LocalPosition.x
       value: -114
@@ -69432,6 +69799,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -69738,6 +70113,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3426925704435001206, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -710916,6 +711299,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: redblade
       objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8527770316180155848, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_LocalPosition.x
       value: -226
@@ -714543,6 +714934,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1290868151}
     m_Modifications:
+    - target: {fileID: 1938490112860632143, guid: f183bf5bee9e3e54d8034b756d7fd0d5, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1938490112860632143, guid: f183bf5bee9e3e54d8034b756d7fd0d5, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4404200420876636269, guid: f183bf5bee9e3e54d8034b756d7fd0d5, type: 3}
       propertyPath: m_Name
       value: DevilBoss
@@ -717255,6 +717654,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: redblade
       objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8527770316180155848, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_LocalPosition.x
       value: 18
@@ -719404,6 +719811,14 @@ PrefabInstance:
     - target: {fileID: 2948948938762034940, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_Name
       value: redblade
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3886809889094602072, guid: 9072735f901b97a419671183adc82511, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8527770316180155848, guid: 9072735f901b97a419671183adc82511, type: 3}
       propertyPath: m_LocalPosition.x
@@ -722363,6 +722778,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7838638677873865304, guid: c8ad212e97452ca489ccf57016d77a9f, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -724290,6 +724713,8 @@ MonoBehaviour:
 
     <size=60%>The castle is open</size>'
   endsGame: 0
+  givesCharm: 1
+  charm: 4
 --- !u!61 &2097933052
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -726230,10 +726655,10 @@ SceneRoots:
   - {fileID: 944741871}
   - {fileID: 345216502}
   - {fileID: 1438434987}
+  - {fileID: 1290868151}
   - {fileID: 765313305}
   - {fileID: 715558723}
   - {fileID: 494886321}
-  - {fileID: 1290868151}
   - {fileID: 719540876}
   - {fileID: 1219392718}
   - {fileID: 6060073}
@@ -726248,3 +726673,4 @@ SceneRoots:
   - {fileID: 2038557460}
   - {fileID: 2050204342}
   - {fileID: 428259358}
+  - {fileID: 1704199301}

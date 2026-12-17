@@ -48,6 +48,7 @@ namespace Script.Player
             instance = this;
             // Item keys and the coin/item HUD; added here so no player prefab or scene needs editing.
             if (GetComponent<PlayerItems>() == null) gameObject.AddComponent<PlayerItems>();
+            if (GetComponent<PlayerFocus>() == null) gameObject.AddComponent<PlayerFocus>();
             if (GetComponent<PlayerHUD>() == null) gameObject.AddComponent<PlayerHUD>();
         }
 
@@ -98,6 +99,7 @@ namespace Script.Player
             if (animator != null) animator.SetTrigger("Death");
             deathAnimationPlayed = true;
             Script.World.WorldSave.CountDeath();
+            Script.Enemy.EnemyBrain.PlayerDied();
 
             // The body stays for the 1 s death animation: without this it could still walk, dash-strike,
             // slash and pick up potions while dead. Disabling also ends a dash; stop its speed too.
@@ -176,7 +178,7 @@ namespace Script.Player
                 return;
             }
 
-            TakeDamage(Random.Range(minDamageInEnemy, maxDamageInEnemy));
+            TakeDamage(Random.Range(minDamageInEnemy, maxDamageInEnemy) * Script.World.EnemyZones.DamageOf(source) * Script.Enemy.EnemyBrain.Skill);
             float safeTime = contactDamageCooldown * Charms.SafeTimeScale;
             nextContactDamageTime = Time.time + safeTime;
             UpdateHealthText();
@@ -290,10 +292,10 @@ namespace Script.Player
 
         public bool IsDead => deathAnimationPlayed;
 
-        // Health potion from the inventory, or a kill with the Bloodthirst charm. False (so the potion is kept) at full health or when dead.
+        // Health potion from the inventory, focus, or a kill with the Bloodthirst charm. False (so the potion is kept) at full health or when dead.
         public bool HealFromPotion(int amount)
         {
-            if (deathAnimationPlayed || currentHealth >= initialHealth)
+            if (deathAnimationPlayed || currentHealth >= initialHealth || Script.ManagerGame.Difficulty.NoHealing)
             {
                 return false;
             }
@@ -307,6 +309,8 @@ namespace Script.Player
         {
             if (currentHealth > 0)
             {
+                damage *= Script.ManagerGame.Difficulty.DamageTaken;
+                if (Script.ManagerGame.Difficulty.OneHit) damage = currentHealth;
                 currentHealth = Mathf.Max(0, currentHealth - (int)damage);
 
                 if (currentHealth > 0)

@@ -27,8 +27,34 @@ namespace Script.Enemy
         // The enemy's own movement waits while this is true, or it would cancel the push in the next physics step.
         public bool IsStaggered => Time.time < staggeredUntil;
 
+        // Its own movement waits too, e.g. while it jumps out of the way of a slash.
+        public void Hold(float seconds) => staggeredUntil = Mathf.Max(staggeredUntil, Time.time + seconds);
+
+        // Jumping out of the way: the slash goes through it.
+        private float dodgingUntil;
+        public bool IsDodging => Time.time < dodgingUntil;
+
+        public void Dodged(float seconds)
+        {
+            dodgingUntil = Time.time + seconds;
+            Hold(seconds);
+        }
+
         private bool isDead;
         private string enemyId;
+        public float DamageScale { get; private set; } = 1f;
+        private float lift;
+
+        // By EnemyZones, before anything here has run.
+        public void Strengthen(float healthScale, float damageScale, float size)
+        {
+            maxhealth = Mathf.Round(maxhealth * healthScale);
+            expAmount = Mathf.RoundToInt(expAmount * healthScale);
+            coinAmount = Mathf.RoundToInt(coinAmount * healthScale);
+            DamageScale = damageScale;
+            if (TryGetComponent(out Collider2D body)) lift = (transform.position.y - body.bounds.min.y) * (size - 1f);
+            transform.localScale *= size;
+        }
 
         private void Awake()
         {
@@ -53,24 +79,29 @@ namespace Script.Enemy
 
         private void Start()
         {
+            if (GetComponent<Script.World.Boss>() == null) maxhealth *= EnemyBrain.Skill;
+            maxhealth = Mathf.Round(maxhealth * Script.ManagerGame.Difficulty.EnemyHealth); // bosses too
             health = maxhealth;
             UpdateHealthBar();
+            transform.position += Vector3.up * lift; // a larger one's feet back on the floor; not earlier, its id is its position
         }
 
         // big: shown as a large red number (the wave slash's stacked hits).
         public void DealDamage(float damage, bool big = false)
         {
-            if (isDead || damage <= 0f)
+            if (isDead || damage <= 0f || IsDodging)
             {
                 return;
             }
 
             // Every player hit (slash, dash, wave) comes through here, so crits and the combo count are rolled once, here.
+            damage *= Script.ManagerGame.Charms.DamageScale; // Fury
             bool crit = Random.value < Script.ManagerGame.Inventory.CritChance;
             if (crit) damage *= CritDamageMultiplier;
             Script.ManagerGame.Combo.RegisterHit();
             Script.ManagerGame.DamageNumber.Spawn(TopOfBody(), damage, big, crit);
             Script.player.CameraFollow.HitStop(crit || big ? 0.08f : 0.05f);
+            EnemyFx.Burst(GetComponentInChildren<SpriteRenderer>(), BodyCentre(), EnemyFx.HitSpark, crit || big ? 20 : 10, crit || big ? 9f : 6f, 0.3f);
 
             if (healthBar != null)
             {
@@ -79,6 +110,7 @@ namespace Script.Enemy
 
             health = Mathf.Max(0f, health - damage);
             UpdateHealthBar();
+            EnemyBrain.Alert(transform.position);
 
             if (health <= 0f)
             {
@@ -124,6 +156,7 @@ namespace Script.Enemy
         {
             isDead = true;
             Script.ManagerGame.Checkpoint.RecordKill(enemyId);
+            EnemyBrain.EnemyKilled();
             // Combo bonus: the hit that killed it already counted.
             float reward = Script.ManagerGame.Combo.RewardMultiplier;
             ExperienceManager.Instance?.AddExperience(Mathf.RoundToInt(expAmount * reward));
@@ -131,6 +164,15 @@ namespace Script.Enemy
             if (Script.ManagerGame.Charms.HealPerKill > 0) Script.Player.PlayerHealth.instance?.HealFromPotion(Script.ManagerGame.Charms.HealPerKill);
             if (GetComponent<AIenemy>() != null && gameObject.name.StartsWith("Devil"))
                 ExperienceManager.Instance?.DefeatBoss();
+            if (TryGetComponent(out Script.World.Boss boss)) boss.Die(Remove);
+            else Remove();
+        }
+
+        private void Remove()
+        {
+            SpriteRenderer look = GetComponentInChildren<SpriteRenderer>();
+            EnemyFx.Burst(look, BodyCentre(), EnemyFx.Soul, 35, 5f, 0.9f, -0.4f);
+            EnemyFx.Burst(look, BodyCentre(), EnemyFx.HitSpark, 15, 8f, 0.4f);
             if (dropPrefab != null && Random.value < dropChance)
             {
                 Instantiate(dropPrefab, transform.position, Quaternion.identity);
@@ -164,14 +206,23 @@ namespace Script.Enemy
         // Above the solid body; trigger colliders (detection ranges) would put the number far off.
         private Vector3 TopOfBody()
         {
+            Collider2D part = SolidPart();
+            return part != null ? new Vector3(part.bounds.center.x, part.bounds.max.y, 0f) : transform.position;
+        }
+
+        private Vector2 BodyCentre()
+        {
+            Collider2D part = SolidPart();
+            return part != null ? part.bounds.center : transform.position;
+        }
+
+        private Collider2D SolidPart()
+        {
             foreach (Collider2D part in GetComponents<Collider2D>())
             {
-                if (part.enabled && !part.isTrigger)
-                {
-                    return new Vector3(part.bounds.center.x, part.bounds.max.y, 0f);
-                }
+                if (part.enabled && !part.isTrigger) return part;
             }
-            return transform.position;
+            return null;
         }
 
         private void UpdateHealthBar()

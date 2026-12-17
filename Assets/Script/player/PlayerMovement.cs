@@ -172,7 +172,7 @@ namespace Script.Player
             }
 
             // Hurt by a fall: no walking, jumping or dashing for a moment.
-            bool stunned = Time.time < stunnedUntil;
+            bool stunned = Time.time < stunnedUntil || Rooted;
             horizontalInput = stunned ? 0f : Input.GetAxisRaw("Horizontal");
 
             if (Input.GetButtonDown("Jump") && !stunned)
@@ -200,6 +200,10 @@ namespace Script.Player
             {
                 lastGroundedTime = Time.time;
                 lastGroundY = body.position.y;
+            }
+            else if (controller.WallSliding)
+            {
+                lastGroundY = body.position.y; // a fall is measured from where the player let go of the wall
             }
             else if (health != null && lastGroundY - body.position.y > safeFallHeight && NothingBelow())
             {
@@ -301,6 +305,8 @@ namespace Script.Player
             if (!Input.GetButton("Jump")) controller.CutJump();
         }
 
+        public bool Rooted { get; set; } // by PlayerFocus, while it heals
+        public bool CanFocus => controller.IsGrounded() && !dashing && Time.time >= stunnedUntil && Time.time >= knockbackUntil;
         public bool IsAirborne => !controller.IsGrounded();
         public float FallSpeed => Mathf.Max(0f, -body.linearVelocity.y);
 

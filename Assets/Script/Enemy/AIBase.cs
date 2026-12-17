@@ -2,7 +2,7 @@ using System.Collections;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
-public abstract class AIBase : MonoBehaviour
+public abstract class AIBase : MonoBehaviour, Script.Enemy.IDodger
 {
     [Header("Detection")]
     public float detectionRadius = 15f;
@@ -38,6 +38,8 @@ public abstract class AIBase : MonoBehaviour
     private int patrolDirection = 1;
     private bool isAttacking;
     private Coroutine attackRoutine;
+    private bool retreated;
+    private float retreatUntil;
 
     protected virtual void Awake()
     {
@@ -75,7 +77,20 @@ public abstract class AIBase : MonoBehaviour
         // moveSpeed 0 = stationary shooter (Devil): it attacks anywhere inside detectionRadius.
         // Player past a ledge: hold the edge and attack from there instead of walking off.
         float deltaX = player.position.x - rigidbody2D.position.x;
-        if (moveSpeed > 0f && HorizontalGapToPlayer() > stopDistance && !LedgeCheck.AtLedge(body, deltaX, groundLayers))
+
+        // Badly hurt: backs off for a moment, then comes again.
+        if (moveSpeed > 0f && Script.Enemy.EnemyBrain.StartsRetreat(damage, ref retreated)) retreatUntil = Time.time + Script.Enemy.EnemyBrain.RetreatTime;
+        if (Time.time < retreatUntil)
+        {
+            CancelAttack();
+            int away = deltaX > 0f ? -1 : 1;
+            if (LedgeCheck.Blocked(body, away, groundLayers)) StopMoving();
+            else MoveHorizontally(away);
+            return;
+        }
+
+        if (moveSpeed > 0f && HorizontalGapToPlayer() > stopDistance &&
+            (!LedgeCheck.AtLedge(body, deltaX, groundLayers) || Script.Enemy.EnemyBrain.CanDropTo(body, deltaX, player)))
         {
             MoveTowards(player.position);
             return;
@@ -194,10 +209,23 @@ public abstract class AIBase : MonoBehaviour
         MoveHorizontally(patrolDirection);
     }
 
+    // Jumps back from a slash; the next steps leave the jump alone. Not the ones that stand still (Devil).
+    public bool Dodge(float away)
+    {
+        if (moveSpeed <= 0f || Mathf.Abs(rigidbody2D.linearVelocity.y) > 0.5f || LedgeCheck.Blocked(body, away, groundLayers)) return false;
+        CancelAttack();
+        rigidbody2D.linearVelocity = new Vector2(away * 10f, 7f);
+        Face(-away);
+        Script.Enemy.EnemyFx.Burst(GetComponentInChildren<SpriteRenderer>(), new Vector2(body.bounds.center.x, body.bounds.min.y), Script.Enemy.EnemyFx.Dust, 12, 4f, 0.4f, 1f);
+        if (damage != null) damage.Dodged(0.35f);
+        return true;
+    }
+
     private void MoveTowards(Vector2 target)
     {
         float directionX = Mathf.Sign(target.x - rigidbody2D.position.x);
-        rigidbody2D.linearVelocity = new Vector2(directionX * moveSpeed, rigidbody2D.linearVelocity.y);
+        float pace = Script.Enemy.EnemyBrain.PlayerHealing ? Script.Enemy.EnemyBrain.HealRush : 1f;
+        rigidbody2D.linearVelocity = new Vector2(directionX * moveSpeed * pace, rigidbody2D.linearVelocity.y);
         Face(directionX);
         SetAnimation(moveSpeed, false);
     }
@@ -261,7 +289,9 @@ public abstract class AIBase : MonoBehaviour
     private bool PlayerDetected()
     {
         return player != null && player.gameObject.activeInHierarchy
-            && (((Vector2)player.position - rigidbody2D.position).sqrMagnitude <= detectionRadius * detectionRadius || PlayerInReach());
+            && (((Vector2)player.position - rigidbody2D.position).sqrMagnitude <= detectionRadius * detectionRadius || PlayerInReach() ||
+                moveSpeed > 0f && (Script.Enemy.EnemyBrain.Alerted(rigidbody2D.position) || Time.time < retreatUntil + Script.Enemy.EnemyBrain.ComeBackTime ||
+                    Script.Enemy.EnemyBrain.SeesHealing(body.bounds.center, playerBody)));
     }
 
     // detectionRadius is measured from the centre, but redblade's sword tip is further out than that

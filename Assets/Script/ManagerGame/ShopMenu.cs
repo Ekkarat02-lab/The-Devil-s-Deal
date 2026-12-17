@@ -22,6 +22,7 @@ namespace Script.ManagerGame
         private TextMeshProUGUI messageLabel;
         private Card[] itemCards;
         private Card[] upgradeCards;
+        private Card furyCard;
 
         public bool IsOpen => panel != null && panel.activeSelf;
 
@@ -51,6 +52,10 @@ namespace Script.ManagerGame
                 itemCards[i] = CreateCard(new Vector2(leftX, 150f - i * 122f), RuntimeUI.ItemIcon(item), info.Name,
                     info.Description + "    Use: " + info.UseKey, () => BuyItem(item));
             }
+
+            (string furyName, string furyText) = Charms.All[(int)CharmType.Fury];
+            furyCard = CreateCard(new Vector2(leftX, 150f - itemCards.Length * 122f), RuntimeUI.CharmIcon(CharmType.Fury), furyName,
+                "Charm: " + furyText, BuyFury);
 
             upgradeCards = new Card[Inventory.Upgrades.Length];
             for (int i = 0; i < upgradeCards.Length; i++)
@@ -106,6 +111,19 @@ namespace Script.ManagerGame
             Refresh();
         }
 
+        private void BuyFury()
+        {
+            if (Charms.IsFound(CharmType.Fury) || !Inventory.Spend(Charms.FuryPrice))
+            {
+                messageLabel.text = "Not enough coins";
+                return;
+            }
+
+            Charms.Find(CharmType.Fury);
+            messageLabel.text = "Bought Fury. C: choose charms";
+            Refresh();
+        }
+
         private void BuyUpgrade(UpgradeType upgrade)
         {
             if (!Inventory.BuyUpgrade(upgrade))
@@ -135,6 +153,11 @@ namespace Script.ManagerGame
                 // Greyed out instead of letting the click fail.
                 itemCards[i].Buy.interactable = Inventory.Coins >= price;
             }
+
+            bool furyOwned = Charms.IsFound(CharmType.Fury);
+            furyCard.Count.text = furyOwned ? "Owned" : "";
+            furyCard.Price.text = furyOwned ? "SOLD" : Charms.FuryPrice.ToString();
+            furyCard.Buy.interactable = !furyOwned && Inventory.Coins >= Charms.FuryPrice;
 
             for (int i = 0; i < upgradeCards.Length; i++)
             {

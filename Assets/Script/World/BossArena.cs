@@ -1,4 +1,5 @@
 using System.Collections;
+using Script.Enemy;
 using Script.ManagerGame;
 using Script.Player;
 using UnityEngine;
@@ -17,12 +18,17 @@ namespace Script.World
         [SerializeField] private string winMessage = "Boss defeated";
         [Tooltip("The last boss: the end screen follows the message")]
         [SerializeField] private bool endsGame;
+        [Tooltip("Optional: a charm left where the boss fell")]
+        [SerializeField] private bool givesCharm;
+        [SerializeField] private CharmType charm;
 
         private PlayerHUD hud;
         private bool started;
+        private Vector2 bossSpot;
 
         private void Awake()
         {
+            bossSpot = GetComponent<Collider2D>().bounds.center;
             door.SetActive(false);
         }
 
@@ -38,31 +44,44 @@ namespace Script.World
             hud = other.GetComponent<PlayerHUD>();
             door.SetActive(true);
             boss.BeginFight(other.transform, GetComponent<Collider2D>().bounds);
+            if (hud != null) hud.ShowBoss(boss.Title, boss.GetComponent<EnemyRecieveDamage>());
         }
 
         private void Update()
         {
             if (boss != null)
             {
+                bossSpot = boss.GetComponent<Collider2D>().bounds.center;
                 return;
             }
 
             enabled = false;
             door.SetActive(false);
             if (exit != null) exit.SetActive(false);
-            if (!started)
+            if (started)
             {
-                return;
+                WorldSave.Save();
+                if (hud != null) hud.ShowMessage(winMessage);
             }
+            if (endsGame && !WorldSave.Ended) StartCoroutine(End());
+            if (givesCharm && !Charms.IsFound(charm)) WorldPickup.SpawnCharm(charm, OnFloor(bossSpot)); // also when it was left behind
+        }
 
-            WorldSave.Save();
-            if (hud != null) hud.ShowMessage(winMessage);
-            if (endsGame) StartCoroutine(End());
+        private static Vector2 OnFloor(Vector2 at)
+        {
+            var solid = new ContactFilter2D { useTriggers = false };
+            solid.SetLayerMask(LedgeCheck.DefaultGround);
+            RaycastHit2D[] floor = new RaycastHit2D[1];
+            return Physics2D.Raycast(at, Vector2.down, solid, floor, 30f) > 0 ? floor[0].point + Vector2.up * 1.2f : at;
         }
 
         private static IEnumerator End()
         {
             yield return new WaitForSeconds(4f); // the win message and the boss's explosion first
+            // Dead at the same moment: the Game Over screen comes first, and the respawn shows this again.
+            if (PlayerHealth.instance == null || PlayerHealth.instance.IsDead) yield break;
+            WorldSave.Save(); // the kill too, when the player respawned before the boss had fallen
+            WorldSave.MarkEnded();
             PauseMenu.ShowEnd();
         }
     }

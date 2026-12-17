@@ -155,6 +155,7 @@ MonoBehaviour:
   gravityScale: 5
   artFacesLeft: 0
   roarSound: {fileID: 8300000, guid: 25fec61079bb926418aae24c812fad80, type: 3}
+  staggerSound: {fileID: 8300000, guid: e68165b38e6e309408fe2a8ea64eafa4, type: 3}
   blade: {fileID: 4510873099476274455}
   swingTime: 0.3
   lungeSpeed: 18

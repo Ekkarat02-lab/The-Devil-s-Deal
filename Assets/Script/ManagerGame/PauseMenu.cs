@@ -21,6 +21,7 @@ namespace Script.ManagerGame
         private static PauseMenu instance;
         private Button mapButton;
         private Slider volumeSlider;
+        private TMPro.TextMeshProUGUI skillLabel;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -60,6 +61,7 @@ namespace Script.ManagerGame
             RuntimeUI.CreateButton(panel.transform, "Controls", new Vector2(0f, -185f), buttonSize, OpenControls);
             RuntimeUI.CreateButton(panel.transform, "Main Menu", new Vector2(0f, -273f), buttonSize, MainMenu);
             volumeSlider = RuntimeUI.CreateVolumeSlider(panel.transform, new Vector2(0f, -390f), new Vector2(400f, 30f));
+            skillLabel = RuntimeUI.CreateLabel(panel.transform, "", new Vector2(0f, -432f), new Vector2(480f, 34f), 24f);
 
             panel.SetActive(false);
             shop = gameObject.AddComponent<ShopMenu>();
@@ -164,6 +166,15 @@ namespace Script.ManagerGame
             }
         }
 
+        // The last level's boss is dead (ExperienceManager): on to World_1 or the menu.
+        public static void ShowLevelsEnd()
+        {
+            if (instance == null) return;
+            instance.Pause();
+            instance.panel.SetActive(false);
+            instance.end.OpenLevels();
+        }
+
         // World_1's last boss is dead.
         public static void ShowEnd()
         {
@@ -195,6 +206,7 @@ namespace Script.ManagerGame
             RuntimeUI.EnsureEventSystem();
             volumeSlider.SetValueWithoutNotify(GameSettings.Volume); // may have changed on the Main Menu's slider
             mapButton.interactable = CameraRoom.All.Count > 0;
+            skillLabel.text = Difficulty.Name + "   Enemy strength x" + Script.Enemy.EnemyBrain.Skill.ToString("0.00") + "  (follows how you play)";
             panel.SetActive(true);
             IsPaused = true;
             Time.timeScale = 0f;

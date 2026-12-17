@@ -16,6 +16,7 @@ namespace Script.World
         private const string ProgressKey = "world.progress";
         private const string TimeKey = "world.time";
         private const string DeathsKey = "world.deaths";
+        private const string EndedKey = "world.ended";
 
         // Only a game started from the Main Menu is saved: pressing Play in World_1 in the Editor is a fresh test run
         // that leaves the real save alone.
@@ -25,6 +26,7 @@ namespace Script.World
         private static void ResetOnPlay()
         {
             active = false;
+            ended = false;
             StartCounting(0f, 0);
         }
 
@@ -57,9 +59,24 @@ namespace Script.World
 
         public static bool Exists => PlayerPrefs.HasKey(ProgressKey);
 
+        // The end screen was shown. Until then it is shown whenever the last boss is found dead: quitting or dying
+        // in the seconds between the win and the screen must not lose it.
+        private static bool ended;
+        public static bool Ended => ended;
+
+        public static void MarkEnded()
+        {
+            ended = true;
+            if (!active) return;
+            PlayerPrefs.SetInt(EndedKey, 1);
+            PlayerPrefs.Save();
+        }
+
         public static void StartNew()
         {
             PlayerPrefs.DeleteKey(ProgressKey);
+            PlayerPrefs.DeleteKey(EndedKey);
+            ended = false;
             active = true;
             StartCounting(0f, 0);
             RestoreLast();
@@ -69,6 +86,7 @@ namespace Script.World
         public static void Continue()
         {
             active = true;
+            ended = PlayerPrefs.HasKey(EndedKey);
             StartCounting(PlayerPrefs.GetFloat(TimeKey, 0f), PlayerPrefs.GetInt(DeathsKey, 0));
             RestoreLast();
             SceneManager.LoadScene(SceneName);

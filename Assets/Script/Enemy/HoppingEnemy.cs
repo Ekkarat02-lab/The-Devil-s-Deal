@@ -5,7 +5,7 @@ namespace Script.Enemy
     // Slime: hops at the player it can see, otherwise about its start position. Never hops where there is no floor to land on.
     // One still picture, so the hop is shown by squashing and stretching the child that holds it.
     [RequireComponent(typeof(Rigidbody2D), typeof(EnemyRecieveDamage))]
-    public class HoppingEnemy : MonoBehaviour
+    public class HoppingEnemy : MonoBehaviour, IDodger
     {
         [SerializeField] private float hopSpeed = 7f;
         [SerializeField] private float hopStrength = 17f;
@@ -46,8 +46,13 @@ namespace Script.Enemy
             grounded = body.linearVelocity.y < 0.5f && body.IsTouching(floor);
             if (!grounded || damage.IsStaggered) return;
 
-            if (!wasGrounded) nextHop = Time.time + rest;
+            if (!wasGrounded)
+            {
+                nextHop = Time.time + rest;
+                if (Time.timeSinceLevelLoad > 1f) Dust(6, 2.5f); // not as everything settles after loading
+            }
             body.linearVelocity = new Vector2(0f, body.linearVelocity.y);
+            if (nextHop - Time.time > Windup && EnemyBrain.SeesHealing((Vector2)transform.position + Vector2.up, target)) nextHop = Time.time + Windup;
             if (Time.time >= nextHop) Hop();
         }
 
@@ -55,7 +60,9 @@ namespace Script.Enemy
         {
             nextHop = Time.time + rest;
             float direction;
-            if (EnemySight.Sees((Vector2)transform.position + Vector2.up, target, sightRadius))
+            bool called = target != null && target.gameObject.activeInHierarchy &&
+                (EnemyBrain.Alerted(transform.position) || EnemyBrain.SeesHealing((Vector2)transform.position + Vector2.up, target));
+            if (called || EnemySight.Sees((Vector2)transform.position + Vector2.up, target, sightRadius))
             {
                 direction = Mathf.Sign(target.bounds.center.x - transform.position.x);
                 if (!CanLand(direction)) direction = 0f; // still hops, to show that it has seen the player
@@ -67,6 +74,24 @@ namespace Script.Enemy
                 if (!CanLand(direction)) return;
             }
             body.linearVelocity = new Vector2(direction * hopSpeed, hopStrength);
+        }
+
+        // A short hop back from a slash.
+        public bool Dodge(float away)
+        {
+            if (!grounded || !CanLand(away)) return false;
+            body.linearVelocity = new Vector2(away * hopSpeed * 1.4f, hopStrength * 0.6f);
+            Dust(12, 4f);
+            damage.Dodged(0.35f);
+            grounded = false;
+            nextHop = Time.time + rest;
+            return true;
+        }
+
+        private void Dust(int count, float speed)
+        {
+            Bounds own = GetComponent<Collider2D>().bounds;
+            EnemyFx.Burst(GetComponentInChildren<SpriteRenderer>(), new Vector2(own.center.x, own.min.y), EnemyFx.Dust, count, speed, 0.4f, 1f);
         }
 
         private bool CanLand(float direction)

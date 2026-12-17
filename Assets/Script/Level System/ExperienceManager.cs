@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Script.World;
@@ -194,11 +195,23 @@ public class ExperienceManager : MonoBehaviour
         OnExperienceChange?.Invoke(amount);
     }
 
+    // Like World_1's end: the banner first, then the way on, unless the player died meanwhile or left.
+    private static IEnumerator LevelsEnd(int scene)
+    {
+        yield return new WaitForSeconds(4f);
+        Script.Player.PlayerHealth player = Script.Player.PlayerHealth.instance;
+        if (SceneManager.GetActiveScene().buildIndex != scene || player == null || player.IsDead) yield break;
+        Script.ManagerGame.PauseMenu.ShowLevelsEnd();
+    }
+
     public void DefeatBoss()
     {
         // The last level is the one without an exit; its place in Build Settings no longer says so (World_1 comes after it).
-        if (FindAnyObjectByType<Script.ManagerGame.NextScenes>() == null)
+        if (FindAnyObjectByType<Script.ManagerGame.NextScenes>() == null && SceneManager.GetActiveScene().name != WorldSave.SceneName)
+        {
+            if (!GameWon) StartCoroutine(LevelsEnd(SceneManager.GetActiveScene().buildIndex));
             GameWon = true;
+        }
 
         if (SceneManager.GetActiveScene().buildIndex == LevelCount)
         {

@@ -50,6 +50,20 @@ namespace Script.Player
         private int labelHealth = -1;
         private int labelMaxHealth = -1;
 
+        private Script.Enemy.EnemyRecieveDamage boss;
+        private GameObject bossBar;
+        private TextMeshProUGUI bossName;
+        private RectTransform bossFill;
+        private RectTransform bossTrail;
+        private float shownBossHealth;
+        private float bossTrailHealth;
+
+        private static readonly Color FocusColor = new Color(0.45f, 1f, 0.9f);
+        private PlayerFocus focus;
+        private RectTransform focusFill;
+        private UnityEngine.UI.Image focusFillImage;
+        private TextMeshProUGUI focusHint;
+
         private void Awake()
         {
             attack = GetComponent<Script.PlayerAttack.Attack>();
@@ -71,6 +85,8 @@ namespace Script.Player
             BuildItems(root.transform);
             BuildCombo(root.transform);
             BuildHealthBar(root.transform);
+            BuildBossBar(root.transform);
+            BuildFocusBar(root.transform);
 
             victory = RuntimeUI.CreatePanel(root.transform, new Vector2(0f, 150f), new Vector2(720f, 140f), RuntimeUI.PanelTint).gameObject;
             RuntimeUI.CreateLabel(victory.transform, "Victory! Boss defeated", Vector2.zero, new Vector2(700f, 120f), 56f)
@@ -82,8 +98,11 @@ namespace Script.Player
             message.SetActive(false);
         }
 
+        public bool HasMessage => message.activeSelf;
+
         public void ShowMessage(string text, float seconds = 5f)
         {
+            if (message == null) return; // leaving a sign because the scene is being unloaded
             messageLabel.text = text;
             messageUntil = Time.time + seconds;
             message.SetActive(true);
@@ -240,6 +259,82 @@ namespace Script.Player
             healthLabel.fontStyle = FontStyles.Bold;
         }
 
+        // Under the health bar: what slashes have filled, in as many parts as it can heal.
+        private void BuildFocusBar(Transform parent)
+        {
+            focus = GetComponent<PlayerFocus>();
+            UnityEngine.UI.Image trough = RuntimeUI.CreatePanel(parent, Vector2.zero, new Vector2(340f, 32f), Color.white);
+            RuntimeUI.SetStone(trough, new Color(0.3f, 0.24f, 0.24f), 2f);
+            Anchor((RectTransform)trough.transform, new Vector2(0f, 1f), new Vector2(84f, -100f));
+            RectTransform bar = RuntimeUI.CreateRect("Bar", trough.transform, Vector2.zero, Vector2.zero);
+            RuntimeUI.Stretch(bar, 6f);
+            focusFill = CreateFill(bar, FocusColor);
+            focusFillImage = focusFill.GetComponent<UnityEngine.UI.Image>();
+            for (int i = 1; i < PlayerFocus.Heals; i++)
+            {
+                RectTransform line = CreateFill(bar, RuntimeUI.DarkText);
+                line.anchorMin = new Vector2((float)i / PlayerFocus.Heals, 0f);
+                line.anchorMax = new Vector2((float)i / PlayerFocus.Heals, 1f);
+                line.offsetMin = new Vector2(-2f, 0f);
+                line.offsetMax = new Vector2(2f, 0f);
+            }
+            focusHint = RuntimeUI.CreateLabel(trough.transform, "Hold " + PlayerFocus.Key + " to heal", new Vector2(0f, -32f), new Vector2(340f, 30f), 24f);
+        }
+
+        private void UpdateFocusBar()
+        {
+            focusFill.anchorMax = new Vector2(focus.Energy, 1f);
+            focusFillImage.color = focus.Ready ? FocusColor : FocusColor * new Color(0.65f, 0.65f, 0.65f, 1f);
+            focusHint.enabled = focus.Ready;
+        }
+
+        // Top centre, between the player's own bar and the same room on the right, so it fits any screen shape.
+        // Not at the bottom: boss rooms have their floor there.
+        private void BuildBossBar(Transform parent)
+        {
+            UnityEngine.UI.Image trough = RuntimeUI.CreatePanel(parent, Vector2.zero, Vector2.zero, Color.white);
+            RuntimeUI.SetStone(trough, new Color(0.3f, 0.24f, 0.24f), 2f);
+            RectTransform frame = (RectTransform)trough.transform;
+            frame.anchorMin = new Vector2(0f, 1f);
+            frame.anchorMax = Vector2.one;
+            frame.offsetMin = new Vector2(580f, -100f);
+            frame.offsetMax = new Vector2(-580f, -62f);
+            bossBar = frame.gameObject;
+
+            RectTransform bar = RuntimeUI.CreateRect("Bar", frame, Vector2.zero, Vector2.zero);
+            RuntimeUI.Stretch(bar, 6f);
+            bossTrail = CreateFill(bar, new Color(1f, 0.85f, 0.55f));
+            bossFill = CreateFill(bar, HealthRed);
+            bossName = RuntimeUI.CreateLabel(frame, "", new Vector2(0f, 44f), new Vector2(700f, 50f), 40f);
+            bossName.fontStyle = FontStyles.Bold;
+            bossBar.SetActive(false);
+        }
+
+        // Until that enemy is gone.
+        public void ShowBoss(string title, Script.Enemy.EnemyRecieveDamage enemy)
+        {
+            boss = enemy;
+            bossName.text = title;
+            shownBossHealth = bossTrailHealth = 0f; // fills up while it roars
+            bossBar.SetActive(true);
+        }
+
+        private void UpdateBossBar()
+        {
+            if (!bossBar.activeSelf) return;
+            if (boss == null)
+            {
+                bossBar.SetActive(false);
+                return;
+            }
+
+            float target = boss.health / boss.maxhealth;
+            shownBossHealth = target < shownBossHealth ? target : Mathf.MoveTowards(shownBossHealth, target, 1.2f * Time.deltaTime);
+            bossTrailHealth = Mathf.Max(shownBossHealth, Mathf.MoveTowards(bossTrailHealth, shownBossHealth, 0.1f * Time.deltaTime));
+            bossFill.anchorMax = new Vector2(shownBossHealth, 1f);
+            bossTrail.anchorMax = new Vector2(bossTrailHealth, 1f);
+        }
+
         private static RectTransform CreateFill(Transform parent, Color color)
         {
             RectTransform fill = RuntimeUI.CreateRect("Fill", parent, Vector2.zero, Vector2.zero);
@@ -292,6 +387,8 @@ namespace Script.Player
         {
             UpdateCombo();
             UpdateHealthBar();
+            UpdateBossBar();
+            UpdateFocusBar();
             ExperienceManager progress = ExperienceManager.Instance;
             int level = progress != null ? progress.Level : 1;
             levelLabel.text = progress != null
