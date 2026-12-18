@@ -157,6 +157,7 @@ namespace Script.Enemy
             isDead = true;
             Script.ManagerGame.Checkpoint.RecordKill(enemyId);
             EnemyBrain.EnemyKilled();
+            Script.ManagerGame.EnemyJournal.RecordKill(name, TryGetComponent(out Script.World.Boss titled) ? titled.Title : null);
             // Combo bonus: the hit that killed it already counted.
             float reward = Script.ManagerGame.Combo.RewardMultiplier;
             ExperienceManager.Instance?.AddExperience(Mathf.RoundToInt(expAmount * reward));

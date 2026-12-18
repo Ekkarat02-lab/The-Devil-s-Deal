@@ -16,6 +16,7 @@ namespace Script.ManagerGame
         private ShopMenu shop;
         private CharmMenu charms;
         private ControlsMenu controls;
+        private JournalMenu journal;
         private WorldMap map;
         private EndScreen end;
         private static PauseMenu instance;
@@ -49,17 +50,18 @@ namespace Script.ManagerGame
             backdrop.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.6f);
             panel = backdrop.gameObject;
 
-            Vector2 buttonSize = new Vector2(400f, 80f);
+            Vector2 buttonSize = new Vector2(400f, 68f);
             RuntimeUI.CreatePanel(panel.transform, new Vector2(0f, -15f), new Vector2(520f, 900f), RuntimeUI.PanelTint);
             RuntimeUI.CreateLabel(panel.transform, "Paused", new Vector2(0f, 360f), new Vector2(600f, 100f), 64f)
                 .fontStyle = TMPro.FontStyles.Bold;
-            RuntimeUI.CreateButton(panel.transform, "Resume", new Vector2(0f, 255f), buttonSize, Resume);
-            RuntimeUI.CreateButton(panel.transform, "Restart", new Vector2(0f, 167f), buttonSize, Restart);
-            RuntimeUI.CreateButton(panel.transform, "Shop", new Vector2(0f, 79f), buttonSize, OpenShop);
-            RuntimeUI.CreateButton(panel.transform, "Charms (C)", new Vector2(0f, -9f), buttonSize, OpenCharms);
-            mapButton = RuntimeUI.CreateButton(panel.transform, "Map (M)", new Vector2(0f, -97f), buttonSize, OpenMap);
-            RuntimeUI.CreateButton(panel.transform, "Controls", new Vector2(0f, -185f), buttonSize, OpenControls);
-            RuntimeUI.CreateButton(panel.transform, "Main Menu", new Vector2(0f, -273f), buttonSize, MainMenu);
+            RuntimeUI.CreateButton(panel.transform, "Resume", new Vector2(0f, 270f), buttonSize, Resume);
+            RuntimeUI.CreateButton(panel.transform, "Restart", new Vector2(0f, 194f), buttonSize, Restart);
+            RuntimeUI.CreateButton(panel.transform, "Shop", new Vector2(0f, 118f), buttonSize, OpenShop);
+            RuntimeUI.CreateButton(panel.transform, "Charms (C)", new Vector2(0f, 42f), buttonSize, OpenCharms);
+            mapButton = RuntimeUI.CreateButton(panel.transform, "Map (M)", new Vector2(0f, -34f), buttonSize, OpenMap);
+            RuntimeUI.CreateButton(panel.transform, "Journal (J)", new Vector2(0f, -110f), buttonSize, OpenJournal);
+            RuntimeUI.CreateButton(panel.transform, "Controls", new Vector2(0f, -186f), buttonSize, OpenControls);
+            RuntimeUI.CreateButton(panel.transform, "Main Menu", new Vector2(0f, -262f), buttonSize, MainMenu);
             volumeSlider = RuntimeUI.CreateVolumeSlider(panel.transform, new Vector2(0f, -390f), new Vector2(400f, 30f));
             skillLabel = RuntimeUI.CreateLabel(panel.transform, "", new Vector2(0f, -432f), new Vector2(480f, 34f), 24f);
 
@@ -70,6 +72,8 @@ namespace Script.ManagerGame
             charms.Build(transform, BackFromCharms);
             controls = gameObject.AddComponent<ControlsMenu>();
             controls.Build(transform, BackFromControls);
+            journal = gameObject.AddComponent<JournalMenu>();
+            journal.Build(transform, BackFromJournal);
             map = gameObject.AddComponent<WorldMap>();
             map.Build(transform);
             end = gameObject.AddComponent<EndScreen>();
@@ -90,6 +94,7 @@ namespace Script.ManagerGame
             shop.Close();
             charms.Close();
             controls.Close();
+            journal.Close();
             map.Close();
             end.Close();
             IsPaused = false;
@@ -119,6 +124,27 @@ namespace Script.ManagerGame
 
             if (Input.GetKeyDown(KeyCode.C) && SceneManager.GetActiveScene().buildIndex > 0) ToggleCharms();
             if (Input.GetKeyDown(KeyCode.M)) ToggleMap();
+            if (Input.GetKeyDown(KeyCode.J) && SceneManager.GetActiveScene().buildIndex > 0)
+            {
+                if (journal.IsOpen) Resume();
+                else if (!IsPaused && Time.timeScale > 0f)
+                {
+                    Pause();
+                    OpenJournal();
+                }
+            }
+        }
+
+        private void OpenJournal()
+        {
+            panel.SetActive(false);
+            journal.Open();
+        }
+
+        private void BackFromJournal()
+        {
+            journal.Close();
+            panel.SetActive(true);
         }
 
         private void ToggleCharms()
@@ -206,7 +232,7 @@ namespace Script.ManagerGame
             RuntimeUI.EnsureEventSystem();
             volumeSlider.SetValueWithoutNotify(GameSettings.Volume); // may have changed on the Main Menu's slider
             mapButton.interactable = CameraRoom.All.Count > 0;
-            skillLabel.text = Difficulty.Name + "   Enemy strength x" + Script.Enemy.EnemyBrain.Skill.ToString("0.00") + "  (follows how you play)";
+            skillLabel.text = Difficulty.Name + "   Enemy strength x" + Script.Enemy.EnemyBrain.Skill.ToString("0.00") + "  (adapts to you)";
             panel.SetActive(true);
             IsPaused = true;
             Time.timeScale = 0f;
@@ -218,6 +244,7 @@ namespace Script.ManagerGame
             shop.Close();
             charms.Close();
             controls.Close();
+            journal.Close();
             map.Close();
             end.Close();
             StartCoroutine(UnpauseAtEndOfFrame());

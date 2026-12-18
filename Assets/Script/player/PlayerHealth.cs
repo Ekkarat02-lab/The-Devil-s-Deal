@@ -99,6 +99,7 @@ namespace Script.Player
             if (animator != null) animator.SetTrigger("Death");
             deathAnimationPlayed = true;
             Script.World.WorldSave.CountDeath();
+            Script.World.LostCoins.Drop(gameObject);
             Script.Enemy.EnemyBrain.PlayerDied();
 
             // The body stays for the 1 s death animation: without this it could still walk, dash-strike,

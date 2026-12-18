@@ -6,7 +6,7 @@ namespace Script.World
 {
     // Progress in World_1, kept after the game is closed: abilities, doors, walls, bosses, checkpoints, coins and level.
     // Its own slot, so starting Level_1 again never overwrites it (the levels' save is in ExperienceManager).
-    // Saved at checkpoints, pickups, gates, broken walls and dead bosses, always everything at once: what was killed
+    // Saved at checkpoints, pickups, gates, broken walls, dead bosses and deaths (LostCoins), always everything at once: what was killed
     // and earned after that is forgotten together, so quitting can't be used to collect the same coins twice.
     // Objects are remembered by name and position: moving one in the scene makes old saves forget it.
     public static class WorldSave
@@ -21,6 +21,11 @@ namespace Script.World
         // Only a game started from the Main Menu is saved: pressing Play in World_1 in the Editor is a fresh test run
         // that leaves the real save alone.
         private static bool active;
+        public static bool Active => active;
+
+        // Coins in the save, for LostCoins: they are dropped on death and safe again once picked up.
+        public static int SavedCoins => PlayerPrefs.GetInt(StatsPrefix + "coins", 0);
+        public static void SetSavedCoins(int coins) => PlayerPrefs.SetInt(StatsPrefix + "coins", coins);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnPlay()
@@ -76,6 +81,7 @@ namespace Script.World
         {
             PlayerPrefs.DeleteKey(ProgressKey);
             PlayerPrefs.DeleteKey(EndedKey);
+            LostCoins.Forget();
             ended = false;
             active = true;
             StartCounting(0f, 0);
@@ -87,6 +93,7 @@ namespace Script.World
         {
             active = true;
             ended = PlayerPrefs.HasKey(EndedKey);
+            LostCoins.Load();
             StartCounting(PlayerPrefs.GetFloat(TimeKey, 0f), PlayerPrefs.GetInt(DeathsKey, 0));
             RestoreLast();
             SceneManager.LoadScene(SceneName);

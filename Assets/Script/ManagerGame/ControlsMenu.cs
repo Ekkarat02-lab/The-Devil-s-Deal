@@ -28,6 +28,7 @@ namespace Script.ManagerGame
             ("B", "Shop"),
             ("C", "Charms"),
             ("M", "Map and travel, only in World"),
+            ("J", "Enemy journal"),
             ("E", "Talk. In the levels, L for the next line"),
             (Script.Player.PlayerFocus.Key.ToString(), "Hold to heal. Hits fill the bar"),
             ("Esc", "Pause"),
@@ -59,7 +60,7 @@ namespace Script.ManagerGame
         {
             for (int i = 0; i < rows.Length; i++)
             {
-                float y = 265f - i * 66f;
+                float y = 265f - i * 60f; // 9 rows end above the note at -270
                 Transform key = RuntimeUI.CreatePanel(panel.transform, new Vector2(x - 235f, y), new Vector2(230f, 58f), Color.white).transform;
                 TextMeshProUGUI keyLabel = RuntimeUI.CreateLabel(key, rows[i].Key, Vector2.zero, new Vector2(220f, 50f), 28f);
                 keyLabel.color = RuntimeUI.DarkText;

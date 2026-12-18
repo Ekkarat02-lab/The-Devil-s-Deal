@@ -64,13 +64,16 @@ namespace Script.ManagerGame
             RuntimeUI.CreateButton(mainmenu.transform, "Level Select", levelsAt - new Vector2(0f, row), continueButtonSize, levels.Open);
 
             ControlsMenu controls = gameObject.AddComponent<ControlsMenu>();
-            RuntimeUI.CreateButton(mainmenu.transform, "Controls", new Vector2(x, -210f), continueButtonSize, controls.Open);
+            RuntimeUI.CreateButton(mainmenu.transform, "Controls", new Vector2(x - side, -210f), continueButtonSize, controls.Open);
+            JournalMenu journal = gameObject.AddComponent<JournalMenu>();
+            RuntimeUI.CreateButton(mainmenu.transform, "Enemy Journal", new Vector2(x + side, -210f), continueButtonSize, journal.Open);
             RuntimeUI.CreateVolumeSlider(mainmenu.transform, new Vector2(x, -300f), volumeSliderSize);
             RuntimeUI.CreateButton(mainmenu.transform, "Quit", new Vector2(x, -385f), continueButtonSize, QuitGame);
 
             Transform canvas = mainmenu.GetComponentInParent<Canvas>().rootCanvas.transform; // last: drawn over the rest
             levels.Build(canvas, level => setup.Open("Level " + level, () => ExperienceManager.PlayLevel(level)));
             controls.Build(canvas, controls.Close);
+            journal.Build(canvas, journal.Close);
             // Over the level list; the charm list over the setup.
             CharmMenu charms = gameObject.AddComponent<CharmMenu>();
             setup.Build(canvas, charms);

@@ -158,6 +158,7 @@ namespace Script.PlayerAttack
 
             StartCoroutine(SpawnHitAreaAfterDelay(damageMultiplier, growingSlash, downSlash));
             if (!growingSlash && !downSlash) Script.Enemy.EnemyBrain.Swing(transform.position, Mathf.Sign(transform.right.x));
+            Script.World.BreakableWall.Struck(transform.position, Mathf.Sign(transform.right.x));
             yield return StartCoroutine(WaitForAttackAnimation());
 
             animator.SetBool(AttackParameter, false);

@@ -303,7 +303,7 @@ namespace Script.World
             {
                 float before = huntX;
                 huntX = Mathf.MoveTowards(huntX, player.position.x, HuntFollowSpeed * Time.deltaTime);
-                foreach (BulletController sword in swords) sword.transform.position += Vector3.right * (huntX - before);
+                foreach (BulletController sword in swords) if (sword != null) sword.transform.position += Vector3.right * (huntX - before); // one may be gone (another boss died)
                 yield return null;
             }
         }
