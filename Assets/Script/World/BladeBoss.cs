@@ -11,7 +11,10 @@ namespace Script.World
     //   yellow = lunging slashes one after another, purple = swords fall from the ceiling, one of them on the player,
     //   grey = vanishes and strikes from behind, blue = throws swords along the floor (jump) or at head height (don't),
     //   green = swords gather above the player and fly at them one by one, orange = drops on the player from above,
-    //   red = waits to be hit, and answers from behind.
+    //   red = waits to be hit, and answers from behind, white = throws a fan of swords, the lowest at the player's feet
+    //   and the rest higher (back off and they fly over), pink = flies across the room above head height dropping
+    //   swords where the sparks were (stand between them), cyan = a ring of swords around the player that closes in,
+    //   open towards the middle of the room (run out that way) while it is away.
     // From half health there is more of each, the drop sends a sword out to both sides, and a harmless mirror image
     // strikes from the other side: the violet one you can see through.
     public class BladeBoss : Boss
@@ -61,12 +64,17 @@ namespace Script.World
         private static readonly Color ImageColor = new Color(0.7f, 0.55f, 1f, 0.65f);
         private static readonly Color SteelColor = new Color(0.8f, 0.9f, 1f);
         private static readonly Color SmokeColor = new Color(0.8f, 0.65f, 1f);
+        private static readonly Color FanColor = new Color(0.95f, 0.95f, 1f);
+        private static readonly Color CrossColor = new Color(1f, 0.3f, 0.6f);
+        private static readonly Color CageColor = new Color(0.35f, 0.95f, 1f);
 
         // Above the floor: one to jump over, one that passes over a standing player.
         private const float LowThrow = 1.2f;
         private const float HighThrow = 5f;
         private const float HuntRadius = 9f;
         private const float HuntFollowSpeed = 9f;
+        private const float CrossHeight = 6f;     // its feet this far over the floor: over a standing player's head
+        private const float CrossDropSpacing = 5f; // between two dropped swords: room to stand
 
         // redblade_Attack.anim: the sword is raised until RaisedPoint, then comes down.
         private const float ClipLength = 0.917f;
@@ -74,8 +82,8 @@ namespace Script.World
         private const float StrikePoint = 0.73f;
 
         protected override string DefaultTitle => "The Red Blade";
-        protected override Func<IEnumerator>[] Moves => new Func<IEnumerator>[] { Lunges, Swords, Vanish, Throws, Hunt, Plunge, Counter };
-        protected override bool IsRanged(int move) => move == 1 || move == 3 || move == 4; // Swords, Throws, Hunt
+        protected override Func<IEnumerator>[] Moves => new Func<IEnumerator>[] { Lunges, Swords, Vanish, Throws, Hunt, Plunge, Counter, Fan, Crossing, Cage };
+        protected override bool IsRanged(int move) => move == 1 || move == 3 || move == 4 || move == 7 || move == 9; // Swords, Throws, Hunt, Fan, Cage
 
         private readonly List<BulletController> hanging = new List<BulletController>();
         private float huntX; // the middle of the swords above the player
@@ -369,6 +377,119 @@ namespace Script.World
             }
             LowerSword();
             if (wasHit && PlayerAlive) yield return StrikeFromBehind();
+        }
+
+        private IEnumerator Fan()
+        {
+            for (int volley = 0; volley < (phaseTwo ? 2 : 1) && PlayerAlive; volley++)
+            {
+                float direction = FacePlayer();
+                Vector2 from = new Vector2(BodyX + direction * 2.5f, body.bounds.max.y + 1f); // over the player's head
+                Vector2 aim = (new Vector2(player.position.x, room.min.y) - from).normalized; // at the feet where the player stands now
+                const int count = 3;
+                const float spread = 24f; // the second one already flies level, over the head of a player who backed off
+                var swords = new List<BulletController>();
+                for (int i = 0; i < count; i++)
+                {
+                    Vector2 way = Quaternion.Euler(0f, 0f, i * spread * direction) * aim; // each one higher
+                    swords.Add(Hang(from + way * 1.2f, way, thrownSpeed * 1.1f));
+                }
+                yield return RaiseSword(FanColor, volley == 0 ? windup : lungeGap);
+                PlaySound(swingSound);
+                foreach (BulletController sword in swords) if (sword != null) Launch(sword);
+                yield return Swing(direction * 2f, swingTime);
+            }
+        }
+
+        private IEnumerator Crossing()
+        {
+            for (int i = 0; i < (phaseTwo ? 2 : 1) && PlayerAlive; i++)
+            {
+                float floor = transform.position.y;
+                yield return Disappear();
+                // High up at the end of the room away from the player: it flies over a player standing on the floor.
+                float x = InsideRoom(player.position.x > room.center.x ? room.min.x : room.max.x);
+                MoveTo(x);
+                FacePlayer();
+                MoveTo(x);
+                transform.position += Vector3.up * CrossHeight;
+                rigidbody2D.position = transform.position;
+                airborne = true;
+                rigidbody2D.gravityScale = 0f;
+                rigidbody2D.simulated = true;
+                rigidbody2D.linearVelocity = Vector2.zero;
+                Smoke();
+                PlaySound(vanishSound);
+                yield return Fade(0f, 1f, 0.15f);
+
+                // A sword falls every few steps on the way; sparks on the floor show where, with room to stand between.
+                float direction = FacePlayer();
+                float offset = UnityEngine.Random.Range(0f, CrossDropSpacing);
+                var drops = new List<float>();
+                for (float px = x + direction * (2f + offset); px > room.min.x + 1f && px < room.max.x - 1f; px += direction * CrossDropSpacing) drops.Add(px);
+                foreach (float px in drops) EnemyFx.Burst(sprite, new Vector2(px, room.min.y + 0.3f), CrossColor, 8, 2f, 0.6f, -1f);
+                yield return RaiseSword(CrossColor, strikeWarning * 1.4f);
+                foreach (float px in drops) EnemyFx.Burst(sprite, new Vector2(px, room.min.y + 0.3f), CrossColor, 8, 2f, 0.6f, -1f);
+
+                PlaySound(swingSound);
+                PlayAttack(StrikePoint, 0.99f, 0.4f);
+                blade.enabled = true;
+                int next = 0;
+                float giveUpAt = Time.time + 3f;
+                while (Time.time < giveUpAt && !LedgeCheck.Blocked(body, direction, LedgeCheck.DefaultGround))
+                {
+                    rigidbody2D.linearVelocity = new Vector2(direction * lungeSpeed, 0f);
+                    if (next < drops.Count && (BodyX - drops[next]) * direction >= 0f)
+                    {
+                        BulletController sword = Hang(new Vector2(drops[next], body.bounds.min.y - 0.5f), Vector2.down, thrownSpeed);
+                        Launch(sword);
+                        next++;
+                    }
+                    yield return new WaitForFixedUpdate();
+                }
+                rigidbody2D.linearVelocity = Vector2.zero;
+                blade.enabled = false;
+
+                // Down again, after showing where: the player may be standing under it.
+                EnemyFx.Burst(sprite, new Vector2(BodyX, room.min.y + 0.3f), CrossColor, 12, 3f, 0.5f, -1f);
+                yield return Warn(CrossColor, 0.45f, Vector3.one);
+                rigidbody2D.gravityScale = gravityScale;
+                giveUpAt = Time.time + 2f;
+                while (rigidbody2D.position.y > floor + 0.1f && Time.time < giveUpAt) yield return new WaitForFixedUpdate();
+                airborne = false;
+                EnemyFx.Burst(sprite, new Vector2(BodyX, body.bounds.min.y), EnemyFx.Dust, 20, 5f, 0.5f, 2f);
+                LowerSword();
+                yield return new WaitForSeconds(0.3f);
+            }
+        }
+
+        private IEnumerator Cage()
+        {
+            FacePlayer();
+            yield return RaiseSword(CageColor, windup);
+            yield return Disappear(); // out of the way: running out of the ring never runs into it
+            Vector2 centre = (Vector2)player.position + Vector2.up;
+            const int count = 11; // from just below one side, over the top, to the other: none in the floor
+            int gapSize = phaseTwo ? 2 : 3; // at one end of the arc: the way out is to the left or to the right
+            int gap = player.position.x < room.center.x ? 0 : count - gapSize; // towards the middle of the room, never a wall
+            var swords = new List<BulletController>();
+            for (int i = 0; i < count; i++)
+            {
+                if (i >= gap && i < gap + gapSize) continue; // the way out
+                float angle = Mathf.Lerp(-30f, 210f, i / (count - 1f)) * Mathf.Deg2Rad;
+                Vector2 position = centre + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 7f;
+                position.x = Mathf.Clamp(position.x, room.min.x + 0.5f, room.max.x - 0.5f);
+                swords.Add(Hang(position, centre - position, huntSpeed * 0.6f));
+            }
+            yield return new WaitForSeconds(1.1f); // not faster in phase 2: running out of the ring takes about 0.8
+            PlaySound(swordsSound);
+            foreach (BulletController sword in swords) if (sword != null) Launch(sword);
+            yield return new WaitForSeconds(0.4f);
+            rigidbody2D.simulated = true;
+            Smoke();
+            PlaySound(vanishSound);
+            yield return Fade(0f, 1f, 0.15f);
+            LowerSword();
         }
 
         // The body has no physics while it is away: move the transform, rigidbody2D.position would wait for a step.

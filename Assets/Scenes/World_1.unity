@@ -67926,9 +67926,73 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4762265379585676326, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_Size.x
+      value: 2.27079
+      objectReference: {fileID: 0}
+    - target: {fileID: 4762265379585676326, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_Size.y
+      value: 0.6793299
+      objectReference: {fileID: 0}
+    - target: {fileID: 4762265379585676326, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_Offset.x
+      value: 0.00712204
+      objectReference: {fileID: 0}
+    - target: {fileID: 4762265379585676326, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_Offset.y
+      value: -0.29572916
+      objectReference: {fileID: 0}
+    - target: {fileID: 4853063489147286722, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_Size.x
+      value: 3.2948303
+      objectReference: {fileID: 0}
+    - target: {fileID: 4853063489147286722, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_Size.y
+      value: 0.4679985
+      objectReference: {fileID: 0}
+    - target: {fileID: 4853063489147286722, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_Offset.x
+      value: -0.0022735596
+      objectReference: {fileID: 0}
+    - target: {fileID: 4853063489147286722, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_Offset.y
+      value: -0.39753914
+      objectReference: {fileID: 0}
     - target: {fileID: 5410079772545378956, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
       propertyPath: m_Name
       value: World_1 Life
+      objectReference: {fileID: 0}
+    - target: {fileID: 5859135816108094724, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_Size.x
+      value: 3.278946
+      objectReference: {fileID: 0}
+    - target: {fileID: 5859135816108094724, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_Size.y
+      value: 0.4810791
+      objectReference: {fileID: 0}
+    - target: {fileID: 5859135816108094724, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_Offset.x
+      value: 0.0062942505
+      objectReference: {fileID: 0}
+    - target: {fileID: 5859135816108094724, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_Offset.y
+      value: -0.39356995
+      objectReference: {fileID: 0}
+    - target: {fileID: 8425926800091388694, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_Size.x
+      value: 3.2874908
+      objectReference: {fileID: 0}
+    - target: {fileID: 8425926800091388694, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_Size.y
+      value: 0.50167847
+      objectReference: {fileID: 0}
+    - target: {fileID: 8425926800091388694, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_Offset.x
+      value: 0.0095825195
+      objectReference: {fileID: 0}
+    - target: {fileID: 8425926800091388694, guid: 2016e91f9251bef499f225ad37403ccc, type: 3}
+      propertyPath: m_Offset.y
+      value: -0.4024887
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -717762,6 +717826,8 @@ MonoBehaviour:
   exit: {fileID: 0}
   winMessage: The castle is yours
   endsGame: 1
+  givesCharm: 0
+  charm: 0
 --- !u!61 &1927787697
 BoxCollider2D:
   m_ObjectHideFlags: 0

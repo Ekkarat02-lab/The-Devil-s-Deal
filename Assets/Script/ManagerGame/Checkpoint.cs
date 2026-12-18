@@ -186,6 +186,14 @@ namespace Script.ManagerGame
             removed.Add(enemyId);
         }
 
+        // Quests: how many recorded ids start with this (e.g. "World_1/Slime" = slimes killed).
+        public static int CountRemoved(string prefix)
+        {
+            int count = 0;
+            foreach (string id in removed) if (id.StartsWith(prefix)) count++;
+            return count;
+        }
+
         public static bool WasKilled(string enemyId)
         {
             return removed.Contains(enemyId);

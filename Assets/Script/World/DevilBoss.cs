@@ -11,7 +11,10 @@ namespace Script.World
     // Boss version of the Devil (Prefab/Enemy/DevilBoss):
     //   yellow = fireballs one after another, red = charge across the room, blue = leap onto the player with two floor waves.
     //   purple = rows of fire falling from the ceiling, each with one gap, orange = a ring of fireballs all around it,
-    //   green = slow fireballs that turn after the player for a while (a slash cuts them).
+    //   green = slow fireballs that turn after the player for a while (a slash cuts them),
+    //   dark orange = fire bursts up out of the floor where the player stands (sparks show where; keep moving),
+    //   pink = spins out arms of fire like a wheel (walk with the gaps), dark red = breathes in, pulling the player
+    //   close, then bursts (run or dash away while it pulls).
     // From phase 2: more of everything, and charge and leap come again and again.
     public class DevilBoss : Boss
     {
@@ -47,12 +50,15 @@ namespace Script.World
         private static readonly Color RainColor = new Color(0.7f, 0.3f, 1f);
         private static readonly Color NovaColor = new Color(1f, 0.5f, 0.1f);
         private static readonly Color SeekerColor = new Color(0.3f, 1f, 0.4f);
+        private static readonly Color GeyserColor = new Color(1f, 0.35f, 0.05f);
+        private static readonly Color SpiralColor = new Color(1f, 0.35f, 0.8f);
+        private static readonly Color InhaleColor = new Color(0.6f, 0.05f, 0.1f);
 
         private ContactFilter2D floorFilter;
 
         protected override string DefaultTitle => "The Devil";
-        protected override Func<IEnumerator>[] Moves => new Func<IEnumerator>[] { Volley, Charge, Leap, Rain, Nova, Seekers };
-        protected override bool IsRanged(int move) => move == 0 || move == 3 || move == 5; // Volley, Rain, Seekers
+        protected override Func<IEnumerator>[] Moves => new Func<IEnumerator>[] { Volley, Charge, Leap, Rain, Nova, Seekers, Geysers, Spiral, Inhale };
+        protected override bool IsRanged(int move) => move == 0 || move == 3 || move == 5 || move == 6 || move == 7; // Volley, Rain, Seekers, Geysers, Spiral
 
         protected override void Awake()
         {
@@ -225,6 +231,81 @@ namespace Script.World
                     shot.linearVelocity = Quaternion.Euler(0f, 0f, turn) * shot.linearVelocity;
                 }
             }
+        }
+
+        private IEnumerator Geysers()
+        {
+            FacePlayer();
+            animator.SetBool(AttackParameter, true);
+            yield return Warn(GeyserColor, windup * 0.7f * Pace, new Vector3(1.1f, 0.9f, 1f));
+            float floor = body.bounds.min.y; // the arenas are flat
+            for (int wave = 0; wave < (phaseTwo ? 3 : 2) && PlayerAlive; wave++)
+            {
+                var spots = new List<float> { player.position.x };
+                if (phaseTwo) { spots.Add(player.position.x - 6f); spots.Add(player.position.x + 6f); }
+                for (int i = 0; i < spots.Count; i++) spots[i] = Mathf.Clamp(spots[i], room.min.x + 1f, room.max.x - 1f);
+                for (int blink = 0; blink < 3; blink++) // where it will burst
+                {
+                    foreach (float x in spots) EnemyFx.Burst(sprite, new Vector2(x, floor + 0.2f), GeyserColor, 10, 3f, 0.35f, -1f);
+                    yield return new WaitForSeconds(0.22f * Pace);
+                }
+                PlaySound(slamSound);
+                CameraFollow.Shake(0.15f, 0.2f);
+                foreach (float x in spots)
+                    for (int h = 0; h < 4; h++) Shoot(new Vector2(x, floor + 0.4f + h * 1.1f), Vector2.up, 18f, GeyserColor);
+                yield return new WaitForSeconds(0.45f * Pace);
+            }
+            animator.SetBool(AttackParameter, false);
+        }
+
+        private IEnumerator Spiral()
+        {
+            animator.SetBool(AttackParameter, true);
+            yield return Warn(SpiralColor, windup * Pace, Vector3.one * 1.15f);
+            int arms = phaseTwo ? 3 : 2;
+            float angle = Random.value * 360f;
+            for (float t = 0f; t < 2.2f && PlayerAlive; t += 0.13f)
+            {
+                for (int arm = 0; arm < arms; arm++)
+                {
+                    float radians = (angle + arm * 360f / arms) * Mathf.Deg2Rad;
+                    Shoot(body.bounds.center, new Vector2(Mathf.Cos(radians), Mathf.Sin(radians)), fireballSpeed * 0.55f, SpiralColor);
+                }
+                angle += 24f;
+                yield return new WaitForSeconds(0.13f);
+            }
+            animator.SetBool(AttackParameter, false);
+        }
+
+        private IEnumerator Inhale()
+        {
+            FacePlayer();
+            animator.SetBool(AttackParameter, true);
+            Rigidbody2D target = player.GetComponent<Rigidbody2D>();
+            float pull = phaseTwo ? 5.5f : 4f, nextPuff = 0f;
+            IEnumerator breath = Warn(InhaleColor, 1.4f * Pace, new Vector3(1.15f, 1.1f, 1f));
+            while (breath.MoveNext())
+            {
+                yield return breath.Current;
+                if (target == null || !PlayerAlive) continue;
+                float dx = BodyX - target.position.x;
+                if (Mathf.Abs(dx) > 1.5f) target.position += Vector2.right * (Mathf.Sign(dx) * pull * Time.deltaTime); // a pull, not a grab: running away wins
+                if (Time.time >= nextPuff)
+                {
+                    nextPuff = Time.time + 0.15f;
+                    EnemyFx.Burst(sprite, Vector2.Lerp(target.position, body.bounds.center, Random.value), InhaleColor, 4, 1.5f, 0.3f);
+                }
+            }
+            PlaySound(slamSound);
+            CameraFollow.Shake(0.35f, 0.4f);
+            EnemyFx.Burst(sprite, body.bounds.center, InhaleColor, 80, 14f, 0.4f);
+            for (int i = 0; i < 14; i++)
+            {
+                float radians = i * Mathf.PI * 2f / 14f;
+                Shoot(body.bounds.center, new Vector2(Mathf.Cos(radians), Mathf.Sin(radians)), fireballSpeed * 1.1f, InhaleColor).destroyDelay = 0.45f; // reaches about 7
+            }
+            animator.SetBool(AttackParameter, false);
+            yield return new WaitForSeconds(0.4f);
         }
 
         private BulletController Shoot(Vector2 from, Vector2 direction, float speed = 0f, Color? trail = null)

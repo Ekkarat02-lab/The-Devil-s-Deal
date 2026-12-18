@@ -86,6 +86,7 @@ namespace Script.World
             active = true;
             StartCounting(0f, 0);
             RestoreLast();
+            Cutscene.IntroNext = true;
             SceneManager.LoadScene(SceneName);
         }
 

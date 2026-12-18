@@ -84,6 +84,11 @@ namespace Script.ManagerGame
             PlayerPrefs.Save();
         }
 
+        // Boss Fight: every charm to choose from, for this visit only (not saved; Reset puts the collection back).
+        public static void UnlockAll() => found = (1 << All.Length) - 1;
+        public static int WornBits => worn;
+        public static void Wear(int bits) => worn = bits & found;
+
         public static void WearLoadout() => worn = PlayerPrefs.GetInt(LoadoutKey, 0) & found;
 
         private static void Collect(int bits)

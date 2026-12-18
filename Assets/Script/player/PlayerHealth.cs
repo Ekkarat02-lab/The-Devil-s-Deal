@@ -174,7 +174,8 @@ namespace Script.Player
 
         private void HitByEnemy(Transform source)
         {
-            if (Time.time < nextContactDamageTime || currentHealth <= 0)
+            // During a cutscene the player can't move, so nothing may hurt them either.
+            if (Time.time < nextContactDamageTime || currentHealth <= 0 || Script.World.Cutscene.Playing)
             {
                 return;
             }

@@ -66,6 +66,9 @@ namespace Script.World
             return zone != null ? Random.Range(zone.damage.x, zone.damage.y) : 1f;
         }
 
+        // WorldAtmosphere: the name of the zone at this point ("1 Caves"), or null.
+        public static string ZoneName(Vector2 position) => current != null ? current.At(position)?.name : null;
+
         private Zone At(Vector2 position)
         {
             foreach (CameraRoom room in rooms)

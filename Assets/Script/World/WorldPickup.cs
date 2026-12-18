@@ -10,7 +10,7 @@ namespace Script.World
     // Kept after a checkpoint respawn like dead enemies, lost on Restart.
     public class WorldPickup : MonoBehaviour
     {
-        private enum Reward { DoubleJump, Dash, Coins, Charm, Heart, WallJump }
+        private enum Reward { DoubleJump, Dash, Coins, Charm, Heart, WallJump, Relic }
 
         [SerializeField] private Reward reward;
         [Tooltip("Only for the Coins reward")]
@@ -100,6 +100,7 @@ namespace Script.World
             Reward.WallJump => "Climbing Claws\n<size=60%>Push against a wall to cling to it, then jump</size>",
             Reward.Charm => Charms.All[(int)charm].Name + "\n<size=60%>" + Charms.All[(int)charm].Description + ". C: choose charms</size>",
             Reward.Heart => "Heart\n<size=60%>+" + Inventory.HealthPerHeart + " max HP</size>",
+            Reward.Relic => "Old Relic\n<size=60%>The Brown Rat in the village pays for these</size>",
             _ => "+" + coins + " coins"
         };
     }

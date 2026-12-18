@@ -22,6 +22,8 @@ namespace Script.World
         [SerializeField] private bool givesCharm;
         [SerializeField] private CharmType charm;
 
+        public Boss Boss => boss; // BossFightMode: which arena holds the chosen boss
+
         private PlayerHUD hud;
         private bool started;
         private Vector2 bossSpot;
@@ -43,7 +45,20 @@ namespace Script.World
             started = true;
             hud = other.GetComponent<PlayerHUD>();
             door.SetActive(true);
-            boss.BeginFight(other.transform, GetComponent<Collider2D>().bounds);
+            StartCoroutine(Begin(other.transform));
+        }
+
+        // The boss speaks the first time only (not in the Boss Fight mode), then the fight starts.
+        private IEnumerator Begin(Transform player)
+        {
+            string seen = $"{UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}/cutscene/{boss.Title}";
+            if (!BossFight.Active && !Checkpoint.WasKilled(seen))
+            {
+                Checkpoint.RecordKill(seen); // saved with the world: dying to the boss does not show it again
+                yield return Cutscene.BossIntro(boss);
+            }
+            if (boss == null) yield break;
+            boss.BeginFight(player, GetComponent<Collider2D>().bounds);
             if (hud != null) hud.ShowBoss(boss.Title, boss.GetComponent<EnemyRecieveDamage>());
         }
 
@@ -80,6 +95,7 @@ namespace Script.World
             yield return new WaitForSeconds(4f); // the win message and the boss's explosion first
             // Dead at the same moment: the Game Over screen comes first, and the respawn shows this again.
             if (PlayerHealth.instance == null || PlayerHealth.instance.IsDead) yield break;
+            yield return Cutscene.Ending();
             WorldSave.Save(); // the kill too, when the player respawned before the boss had fallen
             WorldSave.MarkEnded();
             PauseMenu.ShowEnd();

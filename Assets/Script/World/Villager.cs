@@ -12,6 +12,9 @@ namespace Script.World
         [SerializeField] private string speaker;
         [Tooltip("About 75 letters fit on a page")]
         [TextArea] [SerializeField] private string[] lines;
+        [SerializeField] private Quests.Kind quest;
+
+        private string[] pages; // lines, then what the quest has to say now
 
         private SpriteRenderer look;
         private Vector3 lookScale;
@@ -37,7 +40,8 @@ namespace Script.World
 
         private void NextLine()
         {
-            line = line + 1 < lines.Length ? line + 1 : -1;
+            if (line < 0) pages = Concat(Quests.Talk(quest), lines); // a new talk: the quest first, it may have moved on
+            line = line + 1 < pages.Length ? line + 1 : -1;
             Show();
         }
 
@@ -46,8 +50,16 @@ namespace Script.World
             speaking = true;
             listener.ShowMessage(line < 0
                 ? speaker + "\n<size=55%>E: talk</size>"
-                : "<size=68%>" + lines[line] + "</size>\n<size=45%>" + speaker + "   " + (line + 1) + " / " + lines.Length + "   E: " + (line + 1 < lines.Length ? "next" : "bye") + "</size>",
+                : "<size=68%>" + pages[line] + "</size>\n<size=45%>" + speaker + "   " + (line + 1) + " / " + pages.Length + "   E: " + (line + 1 < pages.Length ? "next" : "bye") + "</size>",
                 float.PositiveInfinity);
+        }
+
+        private static string[] Concat(string[] a, string[] b)
+        {
+            string[] all = new string[a.Length + b.Length];
+            a.CopyTo(all, 0);
+            b.CopyTo(all, a.Length);
+            return all;
         }
 
         private void OnTriggerEnter2D(Collider2D other)

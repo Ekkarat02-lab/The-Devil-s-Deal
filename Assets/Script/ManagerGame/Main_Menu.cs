@@ -62,13 +62,15 @@ namespace Script.ManagerGame
             RuntimeUI.CreateButton(mainmenu.transform, "New Game", levelsAt, continueButtonSize, () => setup.Open("New Game", PlayGame));
             LevelSelect levels = gameObject.AddComponent<LevelSelect>();
             RuntimeUI.CreateButton(mainmenu.transform, "Level Select", levelsAt - new Vector2(0f, row), continueButtonSize, levels.Open);
+            BossSetup bossSetup = gameObject.AddComponent<BossSetup>();
+            RuntimeUI.CreateButton(mainmenu.transform, "Boss Fight", new Vector2(x - side, top - (WorldSave.Exists ? 2f : 1f) * row), continueButtonSize, bossSetup.Open);
 
             ControlsMenu controls = gameObject.AddComponent<ControlsMenu>();
-            RuntimeUI.CreateButton(mainmenu.transform, "Controls", new Vector2(x - side, -210f), continueButtonSize, controls.Open);
+            RuntimeUI.CreateButton(mainmenu.transform, "Controls", new Vector2(x - side, -230f), continueButtonSize, controls.Open);
             JournalMenu journal = gameObject.AddComponent<JournalMenu>();
-            RuntimeUI.CreateButton(mainmenu.transform, "Enemy Journal", new Vector2(x + side, -210f), continueButtonSize, journal.Open);
-            RuntimeUI.CreateVolumeSlider(mainmenu.transform, new Vector2(x, -300f), volumeSliderSize);
-            RuntimeUI.CreateButton(mainmenu.transform, "Quit", new Vector2(x, -385f), continueButtonSize, QuitGame);
+            RuntimeUI.CreateButton(mainmenu.transform, "Enemy Journal", new Vector2(x + side, -230f), continueButtonSize, journal.Open);
+            RuntimeUI.CreateVolumeSlider(mainmenu.transform, new Vector2(x, -315f), volumeSliderSize);
+            RuntimeUI.CreateButton(mainmenu.transform, "Quit", new Vector2(x, -395f), continueButtonSize, QuitGame);
 
             Transform canvas = mainmenu.GetComponentInParent<Canvas>().rootCanvas.transform; // last: drawn over the rest
             levels.Build(canvas, level => setup.Open("Level " + level, () => ExperienceManager.PlayLevel(level)));
@@ -77,11 +79,25 @@ namespace Script.ManagerGame
             // Over the level list; the charm list over the setup.
             CharmMenu charms = gameObject.AddComponent<CharmMenu>();
             setup.Build(canvas, charms);
+            bossSetup.Build(canvas, charms);
             charms.Build(canvas, () =>
             {
                 charms.Close();
                 setup.Refresh();
+                if (bossSetup.IsOpen) bossSetup.Refresh();
             });
+
+            // Back from a boss fight: its "every charm" was for that fight only.
+            if (BossFight.Active)
+            {
+                BossFight.Active = false;
+                Charms.Reset();
+            }
+            if (BossFight.OpenSetupOnMenu)
+            {
+                BossFight.OpenSetupOnMenu = false;
+                bossSetup.Open();
+            }
         }
 
         // World_1, the connected map, has its own save: PLAY and Continue are for the levels.

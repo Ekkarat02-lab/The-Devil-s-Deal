@@ -51,7 +51,8 @@ public class ExperienceManager : MonoBehaviour
         }
         // Only on entering a level: reloads of the same one (checkpoint respawn, Restart) keep the save as
         // the stats the level was entered with, which Restart and Continue go back to. World_1 has its own save.
-        else if (scene.buildIndex > 0 && scene.buildIndex != savedLevelIndex && scene.name != WorldSave.SceneName)
+        // Nor the Boss Fight scene: it is not a level to continue or to unlock others with.
+        else if (scene.buildIndex > 0 && scene.buildIndex != savedLevelIndex && scene.name != WorldSave.SceneName && scene.name != BossFight.SceneName)
         {
             SaveGame(scene.buildIndex);
             savedLevelIndex = scene.buildIndex;
@@ -154,6 +155,15 @@ public class ExperienceManager : MonoBehaviour
         Instance.Experience = PlayerPrefs.GetInt(prefix + "experience", 0);
         Instance.ExperienceRequired = PlayerPrefs.GetInt(prefix + "required", 100);
         Script.ManagerGame.Inventory.Load(prefix);
+    }
+
+    // Boss Fight: start at the chosen level with no EXP towards the next.
+    public static void SetLevel(int level)
+    {
+        if (Instance == null) new GameObject("ExperienceManager").AddComponent<ExperienceManager>();
+        Instance.Level = level;
+        Instance.Experience = 0;
+        Instance.ExperienceRequired = 100 * level;
     }
 
     public static void ResetStats()

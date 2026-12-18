@@ -9,7 +9,7 @@ namespace Script.Enemy
 
         public static bool Sees(Vector2 from, Collider2D target, float radius)
         {
-            if (target == null || !target.gameObject.activeInHierarchy) return false;
+            if (target == null || !target.gameObject.activeInHierarchy || Script.World.Cutscene.Playing) return false;
             Vector2 to = (Vector2)target.bounds.center - from;
             return to.magnitude <= radius && !Blocked(from, to, to.magnitude, target);
         }
