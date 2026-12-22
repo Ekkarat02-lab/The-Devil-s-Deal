@@ -30,7 +30,7 @@ namespace Script.ManagerGame
                 int level = i + 1;
                 bool unlocked = level <= ExperienceManager.LevelReached;
                 string state = !unlocked ? "Locked"
-                    : (level < ExperienceManager.LevelReached ? "Cleared" : "New") + "\nStart at Lv " + ExperienceManager.StartLevelOf(level);
+                    : (level < ExperienceManager.LevelReached ? "Cleared" : "New");
                 Button button = RuntimeUI.CreateButton(panel.transform, "Level " + level + "\n<size=75%>" + state + "</size>",
                     new Vector2(-480f + i % 4 * 320f, top - 235f - i / 4 * 170f), new Vector2(300f, 150f), () => pick(level));
                 button.interactable = unlocked;

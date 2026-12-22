@@ -22,10 +22,13 @@ namespace Script.ManagerGame
             new Entry { Key = "Slime", Name = "Slime", Description = "Hops toward any sound and lands hard" },
             new Entry { Key = "FlyingSkull", Name = "Flying Skull", Description = "Drifts after you and darts away from your blade" },
             new Entry { Key = "Worm", Name = "Spitting Worm", Description = "Spits from afar and guesses where you will run" },
+            new Entry { Key = "Cave Spider", Name = "Cave Spider", Description = "Leaps out of the silk of the Hollows" },
             new Entry { Key = "Devil", Name = "Lesser Devil", Description = "Waits at the end of the old roads", Boss = true },
             new Entry { Key = "The Devil", Name = "The Devil", Description = "Remembers what hurt you, and does it again", Boss = true },
             new Entry { Key = "Guardian", Name = "The Guardian", Description = "Keeper of the throne's seal. Fire from every side", Boss = true },
             new Entry { Key = "The Red Blade", Name = "The Red Blade", Description = "Lord of the castle. Swords fall where it points", Boss = true },
+            new Entry { Key = "The Broodmother", Name = "The Broodmother", Description = "Queen of the Silk Hollows. Drops from the dark", Boss = true },
+            new Entry { Key = "Cerberus", Name = "Cerberus", Description = "Hound of the Cinder Depths. Three heads, three fires", Boss = true },
         };
 
         private const string Prefix = "journal.kills.";

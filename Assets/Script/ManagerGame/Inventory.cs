@@ -25,14 +25,14 @@ namespace Script.ManagerGame
             public string Name;
             public string Description;
             public int Price;
-            public KeyCode UseKey;
+            public Keys.Act UseKey; // the key itself can be changed in Controls
         }
 
         // Indexed by ItemType.
         public static readonly ItemInfo[] Items =
         {
-            new ItemInfo { Name = "Health Potion", Description = "+50 HP", Price = 30, UseKey = KeyCode.Q },
-            new ItemInfo { Name = "Power Potion", Description = "Damage x2 for 10 s", Price = 50, UseKey = KeyCode.R },
+            new ItemInfo { Name = "Health Potion", Description = "+50 HP", Price = 30, UseKey = Keys.Act.HealthPotion },
+            new ItemInfo { Name = "Power Potion", Description = "Damage x2 for 10 s", Price = 50, UseKey = Keys.Act.PowerPotion },
         };
 
         public static int Coins { get; private set; }
@@ -88,9 +88,10 @@ namespace Script.ManagerGame
             return true;
         }
 
-        public static void AddCoins(int amount)
+        // earned: false for coins that were the player's already (the pile dropped at death): the Pact of Gold must not double those.
+        public static void AddCoins(int amount, bool earned = true)
         {
-            if (amount > 0) Coins += amount;
+            if (amount > 0) Coins += amount * (earned ? Script.World.Pacts.CoinScale : 1);
         }
 
         // False (and nothing spent) when the player can't afford it.
@@ -133,6 +134,7 @@ namespace Script.ManagerGame
             System.Array.Clear(counts, 0, counts.Length);
             System.Array.Clear(upgradeLevels, 0, upgradeLevels.Length);
             Charms.Reset();
+            Script.World.Pacts.Reset();
         }
 
         // prefix: which save (see ExperienceManager.SaveStats).
@@ -143,6 +145,7 @@ namespace Script.ManagerGame
             for (int i = 0; i < counts.Length; i++) PlayerPrefs.SetInt(prefix + "item." + i, counts[i]);
             for (int i = 0; i < upgradeLevels.Length; i++) PlayerPrefs.SetInt(prefix + "upgrade." + i, upgradeLevels[i]);
             Charms.Save(prefix);
+            Script.World.Pacts.Save(prefix);
             Difficulty.Save(prefix);
         }
 
@@ -154,6 +157,7 @@ namespace Script.ManagerGame
             for (int i = 0; i < upgradeLevels.Length; i++)
                 upgradeLevels[i] = Mathf.Clamp(PlayerPrefs.GetInt(prefix + "upgrade." + i, 0), 0, MaxUpgradeLevel);
             Charms.Load(prefix);
+            Script.World.Pacts.Load(prefix);
             Difficulty.Load(prefix);
         }
 

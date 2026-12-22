@@ -60,7 +60,7 @@ namespace Script.Player
             {
                 gameOverManager = FindAnyObjectByType<GameOver>(FindObjectsInactive.Include);
             }
-            // Vitality upgrades bought and hearts found earlier in the run; levels add theirs through LevelUp.
+            // Vitality upgrades bought and hearts found earlier in the run. No levels: that is all of it.
             initialHealth += Inventory.UpgradeLevel(UpgradeType.MaxHealth) * Inventory.HealthPerUpgrade + Inventory.Hearts * Inventory.HealthPerHeart;
             currentHealth = initialHealth;
             if (healthSlider != null)
@@ -75,7 +75,7 @@ namespace Script.Player
         public void AddMaxHealth(int amount)
         {
             initialHealth += amount;
-            if (!deathAnimationPlayed) currentHealth += amount;
+            if (!deathAnimationPlayed && currentHealth > 0) currentHealth += amount;
             if (healthSlider != null) healthSlider.maxValue = initialHealth;
             UpdateHealthText();
         }
@@ -126,7 +126,7 @@ namespace Script.Player
 
         private void OnCollisionEnter2D(Collision2D other)
         {
-            if (other.gameObject.CompareTag("Health") && !deathAnimationPlayed)
+            if (other.gameObject.CompareTag("Health") && !deathAnimationPlayed && currentHealth > 0)
             {
                 // Always picked up; at full health it is used up without healing (cap at max).
                 currentHealth = Mathf.Min(initialHealth, currentHealth + 50);
@@ -297,21 +297,45 @@ namespace Script.Player
         // Health potion from the inventory, focus, or a kill with the Bloodthirst charm. False (so the potion is kept) at full health or when dead.
         public bool HealFromPotion(int amount)
         {
-            if (deathAnimationPlayed || currentHealth >= initialHealth || Script.ManagerGame.Difficulty.NoHealing)
+            if (deathAnimationPlayed || currentHealth <= 0 || currentHealth >= initialHealth || Script.ManagerGame.Difficulty.NoHealing)
             {
                 return false;
             }
 
             currentHealth = Mathf.Min(initialHealth, currentHealth + amount);
             UpdateHealthText();
+            HealEffect();
             return true;
+        }
+
+        private static readonly Color HealGlow = new Color(0.4f, 1f, 0.55f);
+        private Coroutine healRoutine;
+
+        // Every heal shows (potion, focus, Bloodthirst): green motes rise off the body, which glows for a moment.
+        private void HealEffect()
+        {
+            SpriteRenderer body = GetComponent<SpriteRenderer>();
+            if (body == null) return;
+            Script.Enemy.EnemyFx.Burst(body, (Vector2)body.bounds.center + Vector2.down * 0.8f, HealGlow, 24, 3.5f, 0.9f, -1.2f);
+            if (healRoutine != null) StopCoroutine(healRoutine);
+            healRoutine = StartCoroutine(HealFade(body));
+        }
+
+        private IEnumerator HealFade(SpriteRenderer body)
+        {
+            for (float t = 0f; t < 0.5f; t += Time.deltaTime)
+            {
+                body.color = Color.Lerp(HealGlow, Color.white, t / 0.5f);
+                yield return null;
+            }
+            body.color = Color.white;
         }
 
         private void TakeDamage(float damage)
         {
             if (currentHealth > 0)
             {
-                damage *= Script.ManagerGame.Difficulty.DamageTaken;
+                damage *= Script.ManagerGame.Difficulty.DamageTaken * Script.World.Pacts.DamageTaken;
                 if (Script.ManagerGame.Difficulty.OneHit) damage = currentHealth;
                 currentHealth = Mathf.Max(0, currentHealth - (int)damage);
 
@@ -320,19 +344,6 @@ namespace Script.Player
                     UpdateHealthText();
                 }
             }
-        }
-
-        public void LevelUp()
-        {
-            initialHealth += 50;
-            // A wave slash can still kill after the player died: that must not refill a dead player.
-            if (!deathAnimationPlayed) currentHealth = initialHealth;
-            if (healthSlider != null)
-            {
-                healthSlider.maxValue = initialHealth;
-                healthSlider.value = initialHealth;
-            }
-            UpdateHealthText();
         }
     }
 }

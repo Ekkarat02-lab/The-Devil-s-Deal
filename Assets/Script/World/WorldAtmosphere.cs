@@ -24,12 +24,14 @@ namespace Script.World
             { "7 Depths", ("The Depths", Weather.Dust) },
             { "8 Dungeon", ("Dungeon", Weather.Dust) },
             { "9 Ruins", ("Fallen Ruins", Weather.Dust) },
+            { "11 Hollows", ("Silk Hollows", Weather.Dust) },
+            { "12 Cinder", ("The Cinder Depths", Weather.Embers) }, // World_2
             { "10 Throne", ("Throne of the Red Blade", Weather.Embers) },
         };
 
         // Rooms under the ground in zones that are otherwise outdoors: no rain or snow there.
         private static readonly string[] Underground = { "Tunnels", "Hollow", "Cellars", "Burrow", "Inside", "Cavern" };
-        private static readonly string[] CaveZones = { "1 Caves", "7 Depths" };
+        private static readonly string[] CaveZones = { "1 Caves", "7 Depths", "11 Hollows", "12 Cinder" };
 
         private Transform player;
         private string zone;

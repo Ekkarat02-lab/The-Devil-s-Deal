@@ -10,7 +10,7 @@ using UnityEngine.UI;
 namespace Script.World
 {
     // Cutscenes in the game world: black bars, the camera on whoever speaks, one line at a time.
-    // E or a click shows the next line (or the whole line while it is still being written), Space or Skip skips the rest.
+    // Talk (E) or a click shows the next line (or the whole line while it is still being written), Jump (Space) or Skip skips the rest.
     // With Auto on (a button, remembered), each line goes on by itself once there was time to read it.
     // The player stands still meanwhile, and so does every enemy (frozen in place, blind to the player); Esc still pauses.
     public class Cutscene : MonoBehaviour
@@ -73,6 +73,12 @@ namespace Script.World
                 case "The Devil":
                     return Play(new Line(at, name, "Did you think I would just sit and wait for my kingdom?"),
                         new Line(at, name, "Come. Show me the knight I paid for."));
+                case "The Broodmother":
+                    return Play(new Line(at, name, "Fresh meat, wandering into my nest..."),
+                        new Line(at, name, "My children have not eaten in a hundred years. Neither have I."));
+                case "Cerberus":
+                    return Play(new Line(at, name, "Another soul come down to pay the Devil's debt..."),
+                        new Line(at, name, "Three heads. Three hungers. None leave the Depths past me."));
                 case "Guardian":
                     return Play(new Line(at, name, "...The throne is sealed. I am the seal."),
                         new Line(at, name, "Turn back, or sleep here with me."));
@@ -139,12 +145,13 @@ namespace Script.World
                     yield return null;
                     if (current == null) yield break; // left the scene
                     if (PauseMenu.IsPaused) continue;
-                    if (Input.GetKeyDown(KeyCode.Space) || clickedSkip) { skipped = true; break; }
-                    bool next = Input.GetKeyDown(KeyCode.E) || clickedNext;
+                    if (Keys.Down(Keys.Act.Jump) || clickedSkip) { skipped = true; break; }
+                    bool next = Keys.Down(Keys.Act.Talk) || clickedNext;
                     clickedNext = false;
-                    if (shown < line.text.Length)
+                    int length = Lang.T(line.text).Length; // Thai is not as long as the English it replaces
+                    if (shown < length)
                     {
-                        shown = next ? line.text.Length : shown + LettersPerSecond * Time.deltaTime;
+                        shown = next ? length : shown + LettersPerSecond * Time.deltaTime;
                         text.maxVisibleCharacters = (int)shown;
                     }
                     else if (next || Auto && (read += Time.deltaTime) >= ReadTime(line.text)) break;
@@ -195,7 +202,7 @@ namespace Script.World
             speaker.rectTransform.anchorMin = speaker.rectTransform.anchorMax = new Vector2(0.5f, 0f);
             text = RuntimeUI.CreateLabel(bottom, "", new Vector2(0f, 85f), new Vector2(1500f, 90f), 38f);
             text.rectTransform.anchorMin = text.rectTransform.anchorMax = new Vector2(0.5f, 0f);
-            TextMeshProUGUI hint = RuntimeUI.CreateLabel(bottom, "E  next      Space  skip", new Vector2(-30f, 12f), new Vector2(500f, 34f), 22f);
+            TextMeshProUGUI hint = RuntimeUI.CreateLabel(bottom, Keys.Name(Keys.Act.Talk) + "  next      " + Keys.Name(Keys.Act.Jump) + "  skip", new Vector2(-30f, 12f), new Vector2(500f, 34f), 22f);
             hint.alignment = TextAlignmentOptions.Right;
             hint.color = new Color(1f, 1f, 1f, 0.5f);
             hint.rectTransform.anchorMin = hint.rectTransform.anchorMax = hint.rectTransform.pivot = new Vector2(1f, 0f);

@@ -10,7 +10,6 @@ namespace Script.Enemy
         public GameObject healthBar;
         public Slider healthBarSlider;
 
-        [SerializeField] private int expAmount = 100;
         [Tooltip("Coins the player gets for killing this enemy (not for enemies that fall off the level)")]
         [SerializeField] private int coinAmount = 10;
 
@@ -49,7 +48,6 @@ namespace Script.Enemy
         public void Strengthen(float healthScale, float damageScale, float size)
         {
             maxhealth = Mathf.Round(maxhealth * healthScale);
-            expAmount = Mathf.RoundToInt(expAmount * healthScale);
             coinAmount = Mathf.RoundToInt(coinAmount * healthScale);
             DamageScale = damageScale;
             if (TryGetComponent(out Collider2D body)) lift = (transform.position.y - body.bounds.min.y) * (size - 1f);
@@ -160,7 +158,6 @@ namespace Script.Enemy
             Script.ManagerGame.EnemyJournal.RecordKill(name, TryGetComponent(out Script.World.Boss titled) ? titled.Title : null);
             // Combo bonus: the hit that killed it already counted.
             float reward = Script.ManagerGame.Combo.RewardMultiplier;
-            ExperienceManager.Instance?.AddExperience(Mathf.RoundToInt(expAmount * reward));
             Script.ManagerGame.Inventory.AddCoins(Mathf.RoundToInt(coinAmount * reward));
             if (Script.ManagerGame.Charms.HealPerKill > 0) Script.Player.PlayerHealth.instance?.HealFromPotion(Script.ManagerGame.Charms.HealPerKill);
             if (GetComponent<AIenemy>() != null && gameObject.name.StartsWith("Devil"))

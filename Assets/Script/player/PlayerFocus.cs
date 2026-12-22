@@ -8,7 +8,6 @@ namespace Script.Player
     // still meanwhile, and being hit breaks it off. Added to the player by PlayerHealth at runtime, empty in every scene.
     public class PlayerFocus : MonoBehaviour
     {
-        public const KeyCode Key = KeyCode.F;
         public const int Heals = 3; // in a full bar
         private const float HitGain = 1f / 9f;
         private const float HoldTime = 1f;
@@ -35,7 +34,7 @@ namespace Script.Player
             look = GetComponent<SpriteRenderer>();
         }
 
-        private void Update() => Focus(Input.GetKey(Key));
+        private void Update() => Focus(Script.ManagerGame.Keys.Held(Script.ManagerGame.Keys.Act.Heal));
 
         private void OnDisable() => Focus(false);
 

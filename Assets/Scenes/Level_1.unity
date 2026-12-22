@@ -154025,17 +154025,9 @@ PrefabInstance:
       value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 2679890364271363097, guid: db6b6cdebb532c54b81c946dbf73609a, type: 3}
-      propertyPath: dashSpeed
-      value: 500
-      objectReference: {fileID: 0}
-    - target: {fileID: 2679890364271363097, guid: db6b6cdebb532c54b81c946dbf73609a, type: 3}
       propertyPath: controller
       value: 
       objectReference: {fileID: 2133533629}
-    - target: {fileID: 2679890364271363097, guid: db6b6cdebb532c54b81c946dbf73609a, type: 3}
-      propertyPath: dashDistance
-      value: 5
-      objectReference: {fileID: 0}
     - target: {fileID: 2679890364271363097, guid: db6b6cdebb532c54b81c946dbf73609a, type: 3}
       propertyPath: smokeAnimator
       value: 

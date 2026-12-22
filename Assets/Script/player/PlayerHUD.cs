@@ -15,11 +15,13 @@ namespace Script.Player
             public TextMeshProUGUI Timer;
             public Func<(float left, float total)> Cooldown;
             public int UnlockLevel;
+            public TextMeshProUGUI Key;
+            public Script.ManagerGame.Keys.Act Act;
         }
+        private int shownKeys = -1; // Keys.Version the key labels were written for
 
         private GameObject root;
         private Slot[] slots;
-        private TextMeshProUGUI levelLabel;
         private TextMeshProUGUI coinsLabel;
         private TextMeshProUGUI boostLabel;
         private TextMeshProUGUI[] itemLabels;
@@ -133,14 +135,13 @@ namespace Script.Player
         {
             RectTransform bar = RuntimeUI.CreateRect("Skills", parent, new Vector2(0f, 20f), new Vector2(460f, 150f));
             Anchor(bar, new Vector2(0.5f, 0f), new Vector2(0f, 20f));
-            levelLabel = RuntimeUI.CreateLabel(bar, "", new Vector2(0f, 55f), new Vector2(460f, 40f), 28f);
 
-            (string key, string name, Func<(float, float)> cooldown, int unlockLevel)[] skills =
+            (Script.ManagerGame.Keys.Act key, string name, Func<(float, float)> cooldown, int unlockLevel)[] skills =
             {
-                ("RMB", "Heavy", () => attack != null ? attack.RightClickCooldown : default, 2),
-                ("1", "Dash", () => movement != null ? movement.StrikeCooldown : default, 0),
-                ("2", "Slash x2", () => attack != null ? attack.SlashCooldown : default, 0),
-                ("3", "Wave", () => attack != null ? attack.WaveCooldown : default, 0),
+                (Script.ManagerGame.Keys.Act.HeavySlash, "Heavy", () => attack != null ? attack.RightClickCooldown : default, 0),
+                (Script.ManagerGame.Keys.Act.Dash, "Dash", () => movement != null ? movement.StrikeCooldown : default, 0),
+                (Script.ManagerGame.Keys.Act.DoubleSlash, "Slash x2", () => attack != null ? attack.SlashCooldown : default, 0),
+                (Script.ManagerGame.Keys.Act.Wave, "Wave", () => attack != null ? attack.WaveCooldown : default, 0),
             };
 
             slots = new Slot[skills.Length];
@@ -148,7 +149,10 @@ namespace Script.Player
             {
                 Transform panel = RuntimeUI.CreatePanel(bar, new Vector2(-165f + i * 110f, -15f), new Vector2(100f, 100f), Color.white).transform;
                 TextMeshProUGUI title = RuntimeUI.CreateLabel(panel, skills[i].name, new Vector2(0f, -12f), new Vector2(92f, 40f), 22f);
-                TextMeshProUGUI key = RuntimeUI.CreateLabel(panel, skills[i].key, new Vector2(-22f, 26f), new Vector2(50f, 30f), 24f);
+                TextMeshProUGUI key = RuntimeUI.CreateLabel(panel, "", new Vector2(-12f, 26f), new Vector2(70f, 30f), 24f);
+                key.enableAutoSizing = true; // "L Shift" and the like
+                key.fontSizeMin = 12f;
+                key.fontSizeMax = 24f;
                 title.color = key.color = RuntimeUI.DarkText;
                 title.fontStyle = key.fontStyle = FontStyles.Bold;
 
@@ -162,7 +166,7 @@ namespace Script.Player
 
                 TextMeshProUGUI timer = RuntimeUI.CreateLabel(panel, "", Vector2.zero, new Vector2(96f, 60f), 34f);
                 timer.fontStyle = FontStyles.Bold;
-                slots[i] = new Slot { Shade = shade, Timer = timer, Cooldown = skills[i].cooldown, UnlockLevel = skills[i].unlockLevel };
+                slots[i] = new Slot { Shade = shade, Timer = timer, Cooldown = skills[i].cooldown, UnlockLevel = skills[i].unlockLevel, Key = key, Act = skills[i].key };
             }
         }
 
@@ -226,7 +230,7 @@ namespace Script.Player
             {
                 shownComboCount = count;
                 comboLabel.text = count + " HITS";
-                comboBonus.text = "Coins & EXP x" + Combo.RewardMultiplier.ToString("0.00");
+                comboBonus.text = "Coins x" + Combo.RewardMultiplier.ToString("0.00");
                 comboLabel.transform.localScale = Vector3.one * 1.3f; // pop on every new hit
             }
 
@@ -278,7 +282,7 @@ namespace Script.Player
                 line.offsetMin = new Vector2(-2f, 0f);
                 line.offsetMax = new Vector2(2f, 0f);
             }
-            focusHint = RuntimeUI.CreateLabel(trough.transform, "Hold " + PlayerFocus.Key + " to heal", new Vector2(0f, -32f), new Vector2(340f, 30f), 24f);
+            focusHint = RuntimeUI.CreateLabel(trough.transform, "Hold " + Script.ManagerGame.Keys.Name(Script.ManagerGame.Keys.Act.Heal) + " to heal", new Vector2(0f, -32f), new Vector2(340f, 30f), 24f);
         }
 
         private void UpdateFocusBar()
@@ -390,26 +394,29 @@ namespace Script.Player
             UpdateBossBar();
             UpdateFocusBar();
             ExperienceManager progress = ExperienceManager.Instance;
-            int level = progress != null ? progress.Level : 1;
-            levelLabel.text = progress != null
-                ? "Lv " + level + "    EXP " + progress.Experience + " / " + progress.ExperienceRequired : "";
 
             for (int i = 0; i < slots.Length; i++)
             {
                 Slot slot = slots[i];
                 (float left, float total) = slot.Cooldown();
                 bool notFound = i == DashSlot && movement != null && !movement.DashUnlocked;
-                bool locked = notFound || level < slot.UnlockLevel;
+                bool locked = notFound;
                 float fraction = locked ? 1f : total > 0f ? Mathf.Clamp01(left / total) : 0f;
                 slot.Shade.gameObject.SetActive(fraction > 0f);
                 slot.Shade.anchorMax = new Vector2(1f, fraction);
-                slot.Timer.text = notFound ? "?" : locked ? "Lv " + slot.UnlockLevel : left > 0f ? left.ToString("F1") : "";
+                slot.Timer.text = notFound ? "?" : left > 0f ? left.ToString("F1") : "";
             }
 
+            if (shownKeys != Script.ManagerGame.Keys.Version) // changed in Controls while playing
+            {
+                shownKeys = Script.ManagerGame.Keys.Version;
+                foreach (Slot slot in slots) slot.Key.text = Script.ManagerGame.Keys.Short(slot.Act);
+                if (focusHint != null) focusHint.text = "Hold " + Script.ManagerGame.Keys.Name(Script.ManagerGame.Keys.Act.Heal) + " to heal";
+            }
             coinsLabel.text = Inventory.Coins.ToString();
             for (int i = 0; i < itemLabels.Length; i++)
             {
-                itemLabels[i].text = "x" + Inventory.Count((ItemType)i) + "  <size=70%>" + Inventory.Items[i].UseKey + "</size>";
+                itemLabels[i].text = "x" + Inventory.Count((ItemType)i) + "  <size=70%>" + Script.ManagerGame.Keys.Name(Inventory.Items[i].UseKey) + "</size>";
             }
 
             float boost = attack != null ? attack.BoostTimeLeft : 0f;

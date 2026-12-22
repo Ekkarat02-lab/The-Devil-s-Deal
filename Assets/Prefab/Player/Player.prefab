@@ -629,10 +629,10 @@ MonoBehaviour:
   strikeGap: 0.3
   dashHitDamageMultiplier: 1
   dashDistance: 1
-  dashSpeed: 10
+  dashSpeed: 24
   dashCooldown: 0.5
   dashUpgradeLevel: 3
-  upgradedDashDistance: 2
+  upgradedDashDistance: 6
   dashAnimationSpeed: 6
 --- !u!114 &6952289017057084408
 MonoBehaviour:

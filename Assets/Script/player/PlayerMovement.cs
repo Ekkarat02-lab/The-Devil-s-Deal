@@ -39,9 +39,7 @@ namespace Script.Player
 
         [Header("Dash strike (key 1)")]
         [Tooltip("Looks this far left and right for the nearest enemy to dash at")]
-        [SerializeField] private float strikeRange = 6f;
-        [Tooltip("Strike range from dashUpgradeLevel on")]
-        [SerializeField] private float upgradedStrikeRange = 9f;
+        [SerializeField] private float upgradedStrikeRange = 9f; // the old level 3 range: no levels now, so from the start
         [Tooltip("Enemies higher or lower than this (centre to centre) are ignored: no dashing at a ledge above")]
         [SerializeField] private float strikeHeightTolerance = 3f;
         [SerializeField] private float strikeDashSpeed = 25f;
@@ -50,12 +48,10 @@ namespace Script.Player
         [Tooltip("Enemies the dash runs into take a normal hit times this (once per dash), before the slash")]
         [SerializeField] private float dashHitDamageMultiplier = 1f;
         [Tooltip("With no enemy in range: dash this far forward and slash anyway")]
-        [SerializeField] private float dashDistance = 1f;
-        [SerializeField] private float dashSpeed = 10f; // 1 m / 10 = 0.1 s, long enough to see the run animation
+
+        [SerializeField] private float dashSpeed = 24f; // 6 m / 24 = 0.25 s: quick, and long enough to read as a dash
         [SerializeField] private float dashCooldown = 0.5f;
-        [Tooltip("From this level the dash goes upgradedDashDistance instead of dashDistance")]
-        [SerializeField] private int dashUpgradeLevel = 3;
-        [SerializeField] private float upgradedDashDistance = 2f;
+        [SerializeField] private float upgradedDashDistance = 6f; // with no enemy in range (2 m felt like a stumble)
         [Tooltip("Run animation speed while dashing. The run cycle is 0.68 s and a dash only 0.1 s, so at normal speed\n" +
                  "the dash shows just the first run frame and looks like no animation at all.")]
         [SerializeField] private float dashAnimationSpeed = 6f;
@@ -173,14 +169,14 @@ namespace Script.Player
 
             // Hurt by a fall: no walking, jumping or dashing for a moment.
             bool stunned = Time.time < stunnedUntil || Rooted;
-            horizontalInput = stunned ? 0f : Input.GetAxisRaw("Horizontal");
+            horizontalInput = stunned ? 0f : Script.ManagerGame.Keys.Horizontal;
 
-            if (Input.GetButtonDown("Jump") && !stunned)
+            if (Script.ManagerGame.Keys.Down(Script.ManagerGame.Keys.Act.Jump) && !stunned)
             {
                 jumpQueued = true;
             }
 
-            if (Input.GetKeyDown(KeyCode.Alpha1) && DashUnlocked && !stunned && !dashing && Time.time >= nextDashTime)
+            if (Script.ManagerGame.Keys.Down(Script.ManagerGame.Keys.Act.Dash) && DashUnlocked && !stunned && !dashing && Time.time >= nextDashTime)
             {
                 dashQueued = true;
             }
@@ -224,10 +220,9 @@ namespace Script.Player
                 dashing = true;
                 dashStartX = body.position.x;
                 dashHits.Clear();
-                bool upgraded = ExperienceManager.Instance != null && ExperienceManager.Instance.Level >= dashUpgradeLevel;
 
                 Bounds target = default;
-                if (FindStrikeTarget(upgraded ? upgradedStrikeRange : strikeRange, ref target))
+                if (FindStrikeTarget(upgradedStrikeRange, ref target))
                 {
                     // Turn to the enemy (it may be behind) and stop just short of its body.
                     Bounds self = SolidBounds(gameObject);
@@ -241,7 +236,7 @@ namespace Script.Player
                 {
                     // Facing comes from the Y rotation set in UpdateFacingDirection (180° = left).
                     dashDirection = Mathf.Sign(transform.right.x);
-                    activeDashDistance = upgraded ? upgradedDashDistance : dashDistance;
+                    activeDashDistance = upgradedDashDistance;
                     activeDashSpeed = dashSpeed;
                 }
 
@@ -302,12 +297,16 @@ namespace Script.Player
             }
 
             // After the jump, not on key-up: a tap shorter than one physics step must also give the short hop.
-            if (!Input.GetButton("Jump")) controller.CutJump();
+            if (!Script.ManagerGame.Keys.Held(Script.ManagerGame.Keys.Act.Jump)) controller.CutJump();
         }
 
         public bool Rooted { get; set; } // by PlayerFocus, while it heals
         public bool CanFocus => controller.IsGrounded() && !dashing && Time.time >= stunnedUntil && Time.time >= knockbackUntil;
         public bool IsAirborne => !controller.IsGrounded();
+
+        // After being put somewhere else: a fall is not measured from where the player stood before
+        // (Boss Fight mode's Guardian stands 15 under the scene's start: every fight began 23 HP down).
+        public void ForgetFall() => lastGroundY = transform.position.y;
         public float FallSpeed => Mathf.Max(0f, -body.linearVelocity.y);
 
         // The down slash hit an enemy: spring off it, with the double jump back.
@@ -351,7 +350,7 @@ namespace Script.Player
             float drop = lastGroundY - body.position.y;
             if (drop > safeFallHeight && health != null)
             {
-                health.TakeFallDamage((drop - safeFallHeight) * fallDamagePerUnit);
+                health.TakeFallDamage((drop - safeFallHeight) * fallDamagePerUnit * Script.World.Pacts.FallDamage);
                 stunnedUntil = Time.time + hurtStunTime;
                 // A jump pressed just before this landing would otherwise fire right now, through the stun.
                 jumpBufferedUntil = 0f;

@@ -98,7 +98,7 @@ namespace Script.World
         {
             int coins = Amount;
             Amount = 0;
-            Inventory.AddCoins(coins);
+            Inventory.AddCoins(coins, false);
             if (!WorldSave.Active) return;
             PlayerPrefs.DeleteKey(AmountKey);
             WorldSave.SetSavedCoins(WorldSave.SavedCoins + coins); // safe now, even if the game is quit before the next save

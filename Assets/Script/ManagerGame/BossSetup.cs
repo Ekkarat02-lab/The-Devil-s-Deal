@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Script.ManagerGame
 {
-    // Main Menu → Boss Fight: which boss, the player's level, the mode and the charms (all of them, collected or not).
+    // Main Menu → Boss Fight: which boss, the mode and the charms (all of them, collected or not).
     public class BossSetup : MonoBehaviour
     {
         private static readonly Color Chosen = new Color(1f, 0.8f, 0.45f);
@@ -13,7 +13,6 @@ namespace Script.ManagerGame
         private GameObject panel;
         private Button[] bossButtons;
         private Button[] modeButtons;
-        private TextMeshProUGUI levelLabel;
         private TextMeshProUGUI description;
         private TextMeshProUGUI wornLabel;
         private CharmMenu charms;
@@ -30,22 +29,17 @@ namespace Script.ManagerGame
             RuntimeUI.CreatePanel(panel.transform, Vector2.zero, new Vector2(1540f, 860f), RuntimeUI.PanelTint);
             RuntimeUI.CreateLabel(panel.transform, "Boss Fight", new Vector2(0f, 360f), new Vector2(1000f, 90f), 60f).fontStyle = FontStyles.Bold;
 
-            RuntimeUI.CreateLabel(panel.transform, "Boss", new Vector2(0f, 290f), new Vector2(600f, 50f), 36f);
+            RuntimeUI.CreateLabel(panel.transform, "Boss", new Vector2(0f, 230f), new Vector2(600f, 50f), 36f);
             bossButtons = new Button[BossFight.BossNames.Length];
             for (int i = 0; i < bossButtons.Length; i++)
             {
                 int boss = i;
-                bossButtons[i] = RuntimeUI.CreateButton(panel.transform, BossFight.BossNames[i], new Vector2((i - 1) * 380f, 225f), new Vector2(350f, 75f), () =>
+                bossButtons[i] = RuntimeUI.CreateButton(panel.transform, BossFight.BossNames[i], new Vector2((i - (BossFight.BossNames.Length - 1) / 2f) * 365f, 165f), new Vector2(340f, 75f), () =>
                 {
                     BossFight.Boss = boss;
                     Refresh();
                 });
             }
-
-            RuntimeUI.CreateLabel(panel.transform, "Level", new Vector2(0f, 150f), new Vector2(600f, 50f), 36f);
-            RuntimeUI.CreateButton(panel.transform, "-", new Vector2(-200f, 90f), new Vector2(90f, 70f), () => ChangeLevel(-1));
-            levelLabel = RuntimeUI.CreateLabel(panel.transform, "", new Vector2(0f, 90f), new Vector2(280f, 70f), 40f);
-            RuntimeUI.CreateButton(panel.transform, "+", new Vector2(200f, 90f), new Vector2(90f, 70f), () => ChangeLevel(1));
 
             RuntimeUI.CreateLabel(panel.transform, "Difficulty", new Vector2(0f, 15f), new Vector2(600f, 50f), 36f);
             modeButtons = new Button[Difficulty.All.Length];
@@ -83,13 +77,8 @@ namespace Script.ManagerGame
         private void Close()
         {
             Charms.Reset();
+            Script.World.Pacts.Reset();
             panel.SetActive(false);
-        }
-
-        private void ChangeLevel(int by)
-        {
-            BossFight.Level = Mathf.Clamp(BossFight.Level + by, 1, BossFight.MaxLevel);
-            Refresh();
         }
 
         // Also CharmMenu's Back.
@@ -97,7 +86,6 @@ namespace Script.ManagerGame
         {
             for (int i = 0; i < bossButtons.Length; i++) bossButtons[i].image.color = i == BossFight.Boss ? Chosen : Color.white;
             for (int i = 0; i < modeButtons.Length; i++) modeButtons[i].image.color = i == (int)BossFight.Mode ? Chosen : Color.white;
-            levelLabel.text = "Level " + BossFight.Level;
             description.text = Difficulty.All[(int)BossFight.Mode].Description;
             string worn = "";
             for (int i = 0; i < Charms.All.Length; i++) if (Charms.IsWorn((CharmType)i)) worn += (worn == "" ? "" : ",  ") + Charms.All[i].Name;

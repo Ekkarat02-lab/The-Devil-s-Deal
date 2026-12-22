@@ -34,7 +34,7 @@ namespace Script.World
             if (listener == null) return;
 
             look.flipX = listener.transform.position.x > transform.position.x; // the picture looks left
-            if (Input.GetKeyDown(KeyCode.E) && !PauseMenu.IsPaused) NextLine();
+            if (Keys.Down(Keys.Act.Talk) && !PauseMenu.IsPaused) NextLine();
             else if (!speaking && !listener.HasMessage) Show(); // not over what a pickup next to them just said
         }
 

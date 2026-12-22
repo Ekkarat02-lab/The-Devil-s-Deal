@@ -309,6 +309,7 @@ namespace Script.ManagerGame
         public static TextMeshProUGUI CreateLabel(Transform parent, string text, Vector2 position, Vector2 size, float fontSize)
         {
             TextMeshProUGUI label = CreateRect("Label", parent, position, size).gameObject.AddComponent<TextMeshProUGUI>();
+            Lang.Attach(label);
             label.text = text;
             label.fontSize = fontSize;
             label.color = LightText;

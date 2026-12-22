@@ -87,23 +87,22 @@ namespace Script.PlayerAttack
                 return;
             }
 
-            if (Input.GetKeyDown(KeyCode.Alpha2) && !isAttacking && animator != null && Time.time >= nextDoubleSlashTime)
+            if (Script.ManagerGame.Keys.Down(Script.ManagerGame.Keys.Act.DoubleSlash) && !isAttacking && animator != null && Time.time >= nextDoubleSlashTime)
             {
                 nextDoubleSlashTime = Time.time + SlashCooldown.total;
                 StartCoroutine(DoubleSlash());
             }
-            else if (Input.GetKeyDown(KeyCode.Alpha3) && !isAttacking && animator != null && Time.time >= nextGrowingSlashTime)
+            else if (Script.ManagerGame.Keys.Down(Script.ManagerGame.Keys.Act.Wave) && !isAttacking && animator != null && Time.time >= nextGrowingSlashTime)
             {
                 nextGrowingSlashTime = Time.time + WaveCooldown.total;
                 StartCoroutine(AttackRoutine(1f, true));
             }
-            else if (Input.GetKeyDown(KeyCode.Mouse0) && !isAttacking && animator != null)
+            else if (Script.ManagerGame.Keys.Down(Script.ManagerGame.Keys.Act.Slash) && !isAttacking && animator != null)
             {
-                bool down = movement != null && movement.IsAirborne && Input.GetAxisRaw("Vertical") < -0.5f;
+                bool down = movement != null && movement.IsAirborne && Script.ManagerGame.Keys.Held(Script.ManagerGame.Keys.Act.Down);
                 StartCoroutine(AttackRoutine(1f, false, down));
             }
-            else if (Input.GetMouseButtonDown(1) && !isAttacking && animator != null &&
-                     ExperienceManager.Instance != null && ExperienceManager.Instance.Level >= 2 && Time.time >= nextSkillTime)
+            else if (Script.ManagerGame.Keys.Down(Script.ManagerGame.Keys.Act.HeavySlash) && !isAttacking && animator != null && Time.time >= nextSkillTime)
             {
                 nextSkillTime = Time.time + RightClickCooldown.total;
                 StartCoroutine(AttackRoutine(skillDamageMultiplier));
@@ -159,6 +158,7 @@ namespace Script.PlayerAttack
             StartCoroutine(SpawnHitAreaAfterDelay(damageMultiplier, growingSlash, downSlash));
             if (!growingSlash && !downSlash) Script.Enemy.EnemyBrain.Swing(transform.position, Mathf.Sign(transform.right.x));
             Script.World.BreakableWall.Struck(transform.position, Mathf.Sign(transform.right.x));
+            Script.World.PuzzleSwitch.Struck(transform.position, Mathf.Sign(transform.right.x));
             yield return StartCoroutine(WaitForAttackAnimation());
 
             animator.SetBool(AttackParameter, false);
@@ -249,10 +249,5 @@ namespace Script.PlayerAttack
             return animator != null && animator.GetCurrentAnimatorStateInfo(0).IsName(AttackState);
         }
 
-        public void LevelUp()
-        {
-            minDamage += 10;
-            maxDamage += 10;
-        }
     }
 }

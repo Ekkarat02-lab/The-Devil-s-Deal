@@ -21,6 +21,7 @@ namespace Script.ManagerGame
         private EndScreen end;
         private static PauseMenu instance;
         private Button mapButton;
+        private TMPro.TMP_Text charmsLabel, journalLabel;
         private Slider volumeSlider;
         private TMPro.TextMeshProUGUI skillLabel;
 
@@ -57,9 +58,9 @@ namespace Script.ManagerGame
             RuntimeUI.CreateButton(panel.transform, "Resume", new Vector2(0f, 270f), buttonSize, Resume);
             RuntimeUI.CreateButton(panel.transform, "Restart", new Vector2(0f, 194f), buttonSize, Restart);
             RuntimeUI.CreateButton(panel.transform, "Shop", new Vector2(0f, 118f), buttonSize, OpenShop);
-            RuntimeUI.CreateButton(panel.transform, "Charms (C)", new Vector2(0f, 42f), buttonSize, OpenCharms);
-            mapButton = RuntimeUI.CreateButton(panel.transform, "Map (M)", new Vector2(0f, -34f), buttonSize, OpenMap);
-            RuntimeUI.CreateButton(panel.transform, "Journal (J)", new Vector2(0f, -110f), buttonSize, OpenJournal);
+            charmsLabel = RuntimeUI.CreateButton(panel.transform, "Charms", new Vector2(0f, 42f), buttonSize, OpenCharms).GetComponentInChildren<TMPro.TMP_Text>();
+            mapButton = RuntimeUI.CreateButton(panel.transform, "Map", new Vector2(0f, -34f), buttonSize, OpenMap);
+            journalLabel = RuntimeUI.CreateButton(panel.transform, "Journal", new Vector2(0f, -110f), buttonSize, OpenJournal).GetComponentInChildren<TMPro.TMP_Text>();
             RuntimeUI.CreateButton(panel.transform, "Controls", new Vector2(0f, -186f), buttonSize, OpenControls);
             RuntimeUI.CreateButton(panel.transform, "Main Menu", new Vector2(0f, -262f), buttonSize, MainMenu);
             volumeSlider = RuntimeUI.CreateVolumeSlider(panel.transform, new Vector2(0f, -390f), new Vector2(400f, 30f));
@@ -103,6 +104,7 @@ namespace Script.ManagerGame
         private void Update()
         {
             // Levels only: the Main Menu (build index 0) has nothing to pause.
+            if (Keys.Listening) return; // the Controls menu takes this key
             if (Input.GetKeyDown(KeyCode.Escape) && SceneManager.GetActiveScene().buildIndex > 0)
             {
                 if (IsPaused) Resume();
@@ -112,7 +114,7 @@ namespace Script.ManagerGame
             }
 
             // B: straight to the shop (and B again closes it and resumes).
-            if (Input.GetKeyDown(KeyCode.B) && SceneManager.GetActiveScene().buildIndex > 0)
+            if (Keys.Down(Keys.Act.Shop) && SceneManager.GetActiveScene().buildIndex > 0)
             {
                 if (shop.IsOpen) Resume();
                 else if (!IsPaused && Time.timeScale > 0f)
@@ -122,9 +124,9 @@ namespace Script.ManagerGame
                 }
             }
 
-            if (Input.GetKeyDown(KeyCode.C) && SceneManager.GetActiveScene().buildIndex > 0) ToggleCharms();
-            if (Input.GetKeyDown(KeyCode.M)) ToggleMap();
-            if (Input.GetKeyDown(KeyCode.J) && SceneManager.GetActiveScene().buildIndex > 0)
+            if (Keys.Down(Keys.Act.Charms) && SceneManager.GetActiveScene().buildIndex > 0) ToggleCharms();
+            if (Keys.Down(Keys.Act.Map)) ToggleMap();
+            if (Keys.Down(Keys.Act.Journal) && SceneManager.GetActiveScene().buildIndex > 0)
             {
                 if (journal.IsOpen) Resume();
                 else if (!IsPaused && Time.timeScale > 0f)
@@ -232,6 +234,9 @@ namespace Script.ManagerGame
             RuntimeUI.EnsureEventSystem();
             volumeSlider.SetValueWithoutNotify(GameSettings.Volume); // may have changed on the Main Menu's slider
             mapButton.interactable = CameraRoom.All.Count > 0;
+            charmsLabel.text = "Charms (" + Keys.Name(Keys.Act.Charms) + ")"; // the keys may have changed in Controls
+            mapButton.GetComponentInChildren<TMPro.TMP_Text>().text = "Map (" + Keys.Name(Keys.Act.Map) + ")";
+            journalLabel.text = "Journal (" + Keys.Name(Keys.Act.Journal) + ")";
             skillLabel.text = Difficulty.Name + "   Enemy strength x" + Script.Enemy.EnemyBrain.Skill.ToString("0.00") + "  (adapts to you)";
             panel.SetActive(true);
             IsPaused = true;

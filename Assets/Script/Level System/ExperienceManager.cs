@@ -7,11 +7,8 @@ public class ExperienceManager : MonoBehaviour
 {
     public static ExperienceManager Instance;
 
-    public delegate void ExperienceChangeHandler(int amount);
-    public event ExperienceChangeHandler OnExperienceChange;
-    public int Level { get; private set; } = 1;
-    public int Experience { get; private set; }
-    public int ExperienceRequired { get; private set; } = 100;
+    // No character levels or EXP any more: the player grows only through the shop, hearts and charms.
+    // This keeps the levels' save, Continue, level select and the end of the last level.
     public bool GameWon { get; private set; }
 
     private void Awake()
@@ -42,7 +39,7 @@ public class ExperienceManager : MonoBehaviour
         // CountdownTimer sets timeScale to 0 on its win screen and nothing set it back: every later scene froze.
         Time.timeScale = 1f;
 
-        // Back at the Main Menu (build index 0) = new game: drop the old run's level, EXP and Victory banner.
+        // Back at the Main Menu (build index 0) = new game: drop the old run's items and Victory banner.
         if (scene.buildIndex == 0)
         {
             GameWon = false;
@@ -52,7 +49,7 @@ public class ExperienceManager : MonoBehaviour
         // Only on entering a level: reloads of the same one (checkpoint respawn, Restart) keep the save as
         // the stats the level was entered with, which Restart and Continue go back to. World_1 has its own save.
         // Nor the Boss Fight scene: it is not a level to continue or to unlock others with.
-        else if (scene.buildIndex > 0 && scene.buildIndex != savedLevelIndex && scene.name != WorldSave.SceneName && scene.name != BossFight.SceneName)
+        else if (scene.buildIndex > 0 && scene.buildIndex != savedLevelIndex && !WorldSave.IsWorld(scene.name) && scene.name != BossFight.SceneName)
         {
             SaveGame(scene.buildIndex);
             savedLevelIndex = scene.buildIndex;
@@ -95,8 +92,6 @@ public class ExperienceManager : MonoBehaviour
     // The furthest level entered, or LevelCount + 1 once the last one is won.
     public static int LevelReached => PlayerPrefs.GetInt(ReachedKey, 1);
 
-    public static int StartLevelOf(int level) => level == 1 ? 1 : PlayerPrefs.GetInt(PrefixOf(level) + "level", 1);
-
     // A Continue save made before the level select: unlock the levels it had passed, with its stats, before a new game
     // overwrites it. Call on the Main Menu.
     public static void UpgradeOldSave()
@@ -118,13 +113,7 @@ public class ExperienceManager : MonoBehaviour
         SceneManager.LoadScene(level);
     }
 
-    public static void SaveStats(string prefix)
-    {
-        PlayerPrefs.SetInt(prefix + "level", Instance.Level);
-        PlayerPrefs.SetInt(prefix + "experience", Instance.Experience);
-        PlayerPrefs.SetInt(prefix + "required", Instance.ExperienceRequired);
-        Script.ManagerGame.Inventory.Save(prefix);
-    }
+    public static void SaveStats(string prefix) => Script.ManagerGame.Inventory.Save(prefix);
 
     public static void ContinueSavedGame()
     {
@@ -151,38 +140,17 @@ public class ExperienceManager : MonoBehaviour
             new GameObject("ExperienceManager").AddComponent<ExperienceManager>();
         }
 
-        Instance.Level = PlayerPrefs.GetInt(prefix + "level", 1);
-        Instance.Experience = PlayerPrefs.GetInt(prefix + "experience", 0);
-        Instance.ExperienceRequired = PlayerPrefs.GetInt(prefix + "required", 100);
         Script.ManagerGame.Inventory.Load(prefix);
     }
 
-    // Boss Fight: start at the chosen level with no EXP towards the next.
-    public static void SetLevel(int level)
-    {
-        if (Instance == null) new GameObject("ExperienceManager").AddComponent<ExperienceManager>();
-        Instance.Level = level;
-        Instance.Experience = 0;
-        Instance.ExperienceRequired = 100 * level;
-    }
+    public static void ResetStats() => Script.ManagerGame.Inventory.Reset();
 
-    public static void ResetStats()
-    {
-        if (Instance != null)
-        {
-            Instance.Level = 1;
-            Instance.Experience = 0;
-            Instance.ExperienceRequired = 100;
-        }
-        Script.ManagerGame.Inventory.Reset();
-    }
-
-    // Restart brings every enemy back; keeping the coins and EXP they gave would let a run farm them forever.
+    // Restart brings every enemy back; keeping the coins they gave would let a run farm them forever.
     // Call before reloading the level: back to the stats it was entered with.
     public static void RestoreLevelStart()
     {
         if (Instance != null) Instance.GameWon = false; // the boss is back, so the Victory banner must go
-        if (SceneManager.GetActiveScene().name == WorldSave.SceneName)
+        if (WorldSave.IsWorld(SceneManager.GetActiveScene().name))
         {
             WorldSave.RestoreLast(); // a whole map is too much to lose to one click: back to the last save instead
         }
@@ -190,19 +158,6 @@ public class ExperienceManager : MonoBehaviour
         {
             LoadStats(LevelsPrefix);
         }
-    }
-
-    public void AddExperience(int amount)
-    {
-        if (amount <= 0) return;
-        Experience += amount;
-        while (Experience >= ExperienceRequired)
-        {
-            Experience -= ExperienceRequired;
-            Level++;
-            ExperienceRequired += 100;
-        }
-        OnExperienceChange?.Invoke(amount);
     }
 
     // Like World_1's end: the banner first, then the way on, unless the player died meanwhile or left.
@@ -217,7 +172,7 @@ public class ExperienceManager : MonoBehaviour
     public void DefeatBoss()
     {
         // The last level is the one without an exit; its place in Build Settings no longer says so (World_1 comes after it).
-        if (FindAnyObjectByType<Script.ManagerGame.NextScenes>() == null && SceneManager.GetActiveScene().name != WorldSave.SceneName)
+        if (FindAnyObjectByType<Script.ManagerGame.NextScenes>() == null && !WorldSave.IsWorld(SceneManager.GetActiveScene().name))
         {
             if (!GameWon) StartCoroutine(LevelsEnd(SceneManager.GetActiveScene().buildIndex));
             GameWon = true;

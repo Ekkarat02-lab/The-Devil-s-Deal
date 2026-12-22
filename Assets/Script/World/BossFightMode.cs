@@ -12,12 +12,10 @@ namespace Script.World
     public static class BossFight
     {
         public const string SceneName = "Boss Fight";
-        public static readonly string[] Bosses = { "The Devil", "Guardian", "The Red Blade" }; // Boss.Title of each
-        public static readonly string[] BossNames = { "The Devil", "The Guardian", "The Red Blade" };
-        public const int MaxLevel = 20;
+        public static readonly string[] Bosses = { "The Devil", "Guardian", "The Red Blade", "The Broodmother" }; // Boss.Title of each
+        public static readonly string[] BossNames = { "The Devil", "The Guardian", "The Red Blade", "The Broodmother" };
 
         public static int Boss;
-        public static int Level = 5;
         public static Mode Mode = Mode.Normal;
         public static int Worn;
         public static bool Active;          // set on the way in; the Main Menu puts the charm collection back
@@ -30,9 +28,9 @@ namespace Script.World
         }
     }
 
-    // The Boss Fight scene: World_1's three boss rooms and nothing else. Applies the chosen level, mode and charms,
+    // The Boss Fight scene: World_1's three boss rooms and nothing else. Applies the chosen mode and charms,
     // puts the player in the chosen boss's arena (the fight starts as they land in it) and shows the result.
-    [DefaultExecutionOrder(-200)] // the level before Character reads it in Start
+    [DefaultExecutionOrder(-200)] // mode and charms before the player's scripts read them
     public class BossFightMode : MonoBehaviour
     {
         private Boss boss;
@@ -46,7 +44,6 @@ namespace Script.World
         {
             BossFight.Active = true;
             Checkpoint.Clear(); // every fight from the start: the boss killed last time is not "gone for this run"
-            ExperienceManager.SetLevel(BossFight.Level);
             Inventory.Reset();
             Difficulty.Current = BossFight.Mode;
             Charms.UnlockAll(); // every charm can be worn here, collected or not
@@ -81,6 +78,7 @@ namespace Script.World
             Rigidbody2D rb = player.GetComponent<Rigidbody2D>();
             rb.position = new Vector2(x, y);
             player.transform.position = rb.position;
+            if (move != null) move.ForgetFall();
             Camera.main.transform.position = new Vector3(x, y, Camera.main.transform.position.z);
 
             yield return null;
@@ -126,7 +124,7 @@ namespace Script.World
             string worn = "";
             for (int i = 0; i < Charms.All.Length; i++) if (Charms.IsWorn((CharmType)i)) worn += (worn == "" ? "" : ", ") + Charms.All[i].Name;
             RuntimeUI.CreateLabel(backdrop, BossFight.BossNames[BossFight.Boss] + " defeated\n<size=75%>Time " + (int)(seconds / 60f) + ":" + ((int)seconds % 60).ToString("00")
-                + "    Hits taken " + hitsTaken + "\nLevel " + BossFight.Level + "    " + Difficulty.Name + "    " + (worn == "" ? "No charms" : worn) + "</size>",
+                + "    Hits taken " + hitsTaken + "\n" + Difficulty.Name + "    " + (worn == "" ? "No charms" : worn) + "</size>",
                 new Vector2(0f, 60f), new Vector2(1000f, 200f), 40f);
             RuntimeUI.CreateButton(backdrop, "Fight Again", new Vector2(-330f, -200f), new Vector2(300f, 80f), () => Leave(SceneManager.GetActiveScene().buildIndex, false));
             RuntimeUI.CreateButton(backdrop, "Change Boss", new Vector2(0f, -200f), new Vector2(300f, 80f), () => Leave(0, true));

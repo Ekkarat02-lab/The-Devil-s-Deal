@@ -105,8 +105,8 @@ namespace Script.World
             rigidbody2D = GetComponent<Rigidbody2D>();
             body = GetComponent<BoxCollider2D>();
             damage = GetComponent<EnemyRecieveDamage>();
-            sprite = GetComponent<SpriteRenderer>();
-            animator = GetComponent<Animator>();
+            sprite = GetComponentInChildren<SpriteRenderer>(); // on the body itself, or on a "Look" child (still pictures)
+            animator = GetComponentInChildren<Animator>();
             voice = gameObject.AddComponent<AudioSource>();
             baseScale = transform.localScale;
             rigidbody2D.gravityScale = gravityScale;

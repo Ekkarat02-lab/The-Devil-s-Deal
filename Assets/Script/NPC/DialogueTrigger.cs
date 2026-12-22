@@ -26,7 +26,7 @@ public class DialogueTrigger : MonoBehaviour
 
     private void Update()
     {
-        if (playerDetected && Input.GetKeyDown(KeyCode.E))
+        if (playerDetected && Script.ManagerGame.Keys.Down(Script.ManagerGame.Keys.Act.Talk))
         {
             dialogueScript.StartDialogue();
         }

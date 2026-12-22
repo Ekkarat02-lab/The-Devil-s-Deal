@@ -12,8 +12,12 @@ namespace Script.World
     public static class WorldSave
     {
         public const string SceneName = "World_1";
+        public const string SecondScene = "World_2"; // through the Sealed Gate (SceneGate), once every boss of World_1 is dead
+        public static bool IsWorld(string scene) => scene == SceneName || scene == SecondScene;
         private const string StatsPrefix = "world.";
-        private const string ProgressKey = "world.progress";
+        private const string ProgressKey = "world.progress"; // World_1's; each other world adds its name
+        private const string LastSceneKey = "world.scene";   // where Continue goes
+        private static string ProgressKeyOf(string scene) => scene == SceneName ? ProgressKey : ProgressKey + "." + scene;
         private const string TimeKey = "world.time";
         private const string DeathsKey = "world.deaths";
         private const string EndedKey = "world.ended";
@@ -50,7 +54,7 @@ namespace Script.World
 
         public static void CountDeath()
         {
-            if (SceneManager.GetActiveScene().name != SceneName) return;
+            if (!IsWorld(SceneManager.GetActiveScene().name)) return; // World_2's deaths were not counted
             Deaths++;
             if (active) SaveCounters();
         }
@@ -63,6 +67,10 @@ namespace Script.World
         }
 
         public static bool Exists => PlayerPrefs.HasKey(ProgressKey);
+
+        // World_2 has no ability pickups of its own: what World_1's save says was picked up there.
+        // shortcut: reads the pickup's name out of the saved ids; give abilities their own saved flags if a third world comes.
+        public static bool FoundInFirstWorld(string pickupName) => PlayerPrefs.GetString(ProgressKey, "").Contains(SceneName + "/" + pickupName + "/");
 
         // The end screen was shown. Until then it is shown whenever the last boss is found dead: quitting or dying
         // in the seconds between the win and the screen must not lose it.
@@ -80,6 +88,8 @@ namespace Script.World
         public static void StartNew()
         {
             PlayerPrefs.DeleteKey(ProgressKey);
+            PlayerPrefs.DeleteKey(ProgressKeyOf(SecondScene));
+            PlayerPrefs.DeleteKey(LastSceneKey);
             PlayerPrefs.DeleteKey(EndedKey);
             LostCoins.Forget();
             ended = false;
@@ -96,17 +106,29 @@ namespace Script.World
             ended = PlayerPrefs.HasKey(EndedKey);
             LostCoins.Load();
             StartCounting(PlayerPrefs.GetFloat(TimeKey, 0f), PlayerPrefs.GetInt(DeathsKey, 0));
-            RestoreLast();
-            SceneManager.LoadScene(SceneName);
+            string scene = PlayerPrefs.GetString(LastSceneKey, SceneName);
+            RestoreLast(scene);
+            SceneManager.LoadScene(scene);
         }
 
-        // Call before loading the scene: back to the last save, or to the very beginning without one.
-        public static void RestoreLast()
+        // Saves this world, then loads the other with its own progress; the player arrives at the gate named arriveAt.
+        public static void Travel(string scene, string arriveAt)
         {
+            Save();
+            if (active) RestoreLast(scene);
+            else Checkpoint.Load(scene, null); // a test run from the Editor: nothing saved, but the scene must not forget it was entered
+            SceneGate.ArriveAt = arriveAt;
+            SceneManager.LoadScene(scene);
+        }
+
+        // Call before loading the scene: back to the last save of this world (or of the given one), or to the very beginning without one.
+        public static void RestoreLast(string scene = null)
+        {
+            scene ??= IsWorld(SceneManager.GetActiveScene().name) ? SceneManager.GetActiveScene().name : SceneName;
             if (active && Exists)
             {
                 ExperienceManager.LoadStats(StatsPrefix);
-                Checkpoint.Load(SceneName, PlayerPrefs.GetString(ProgressKey));
+                Checkpoint.Load(scene, PlayerPrefs.GetString(ProgressKeyOf(scene), null));
             }
             else
             {
@@ -118,13 +140,15 @@ namespace Script.World
         // Returns whether it was saved, so the caller can tell the player.
         public static bool Save()
         {
-            if (!active || SceneManager.GetActiveScene().name != SceneName)
+            string scene = SceneManager.GetActiveScene().name;
+            if (!active || !IsWorld(scene))
             {
                 return false;
             }
 
             ExperienceManager.SaveStats(StatsPrefix);
-            PlayerPrefs.SetString(ProgressKey, Checkpoint.ToJson());
+            PlayerPrefs.SetString(ProgressKeyOf(scene), Checkpoint.ToJson());
+            PlayerPrefs.SetString(LastSceneKey, scene);
             SaveCounters();
             return true;
         }

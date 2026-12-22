@@ -10,7 +10,7 @@ namespace Script.World
     // Kept after a checkpoint respawn like dead enemies, lost on Restart.
     public class WorldPickup : MonoBehaviour
     {
-        private enum Reward { DoubleJump, Dash, Coins, Charm, Heart, WallJump, Relic }
+        private enum Reward { DoubleJump, Dash, Coins, Charm, Heart, WallJump, Relic, Seal }
 
         [SerializeField] private Reward reward;
         [Tooltip("Only for the Coins reward")]
@@ -96,12 +96,13 @@ namespace Script.World
         private string Message() => reward switch
         {
             Reward.DoubleJump => "Double Jump\n<size=60%>Press jump again in the air</size>",
-            Reward.Dash => "Dash\n<size=60%>Press 1. It breaks walls with red crystals</size>",
+            Reward.Dash => "Dash\n<size=60%>Press " + Keys.Name(Keys.Act.Dash) + ". It breaks walls with red crystals</size>",
             Reward.WallJump => "Climbing Claws\n<size=60%>Push against a wall to cling to it, then jump</size>",
-            Reward.Charm => Charms.All[(int)charm].Name + "\n<size=60%>" + Charms.All[(int)charm].Description + ". C: choose charms</size>",
+            Reward.Charm => Charms.All[(int)charm].Name + "\n<size=60%>" + Charms.All[(int)charm].Description + ". " + Keys.Name(Keys.Act.Charms) + ": choose charms</size>",
             Reward.Heart => "Heart\n<size=60%>+" + Inventory.HealthPerHeart + " max HP</size>",
             Reward.Relic => "Old Relic\n<size=60%>The Brown Rat in the village pays for these</size>",
-            _ => "+" + coins + " coins"
+            Reward.Seal => gameObject.name.Replace("Seal - ", "Seal of ") + "\n<size=60%>" + Quests.SealsFound + " / " + Quests.SealCount + " seals. The Sealed Gate waits in the first cave</size>",
+            _ => "+" + coins * Pacts.CoinScale + " coins"
         };
     }
 }

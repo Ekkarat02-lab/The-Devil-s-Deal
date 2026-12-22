@@ -150,11 +150,13 @@ namespace Script.ManagerGame
         });
 
         // Call before loading that scene.
+        // null or empty json: the first visit, nothing done there yet.
         public static void Load(string sceneName, string json)
         {
-            Progress progress = JsonUtility.FromJson<Progress>(json);
             Clear();
             savedScene = sceneName; // even without a checkpoint reached, or the scene load would clear the rest
+            if (string.IsNullOrEmpty(json)) return;
+            Progress progress = JsonUtility.FromJson<Progress>(json);
             selected = progress.selected;
             for (int i = 0; i < progress.numbers.Count; i++) reached[progress.numbers[i]] = progress.positions[i];
             removed.UnionWith(progress.removed);
@@ -223,6 +225,7 @@ namespace Script.ManagerGame
         public static void Place(Transform player, Vector3 position)
         {
             player.position = position;
+            if (player.TryGetComponent(out Script.Player.PlayerMovement movement)) movement.ForgetFall();
 
             // Snap the camera too, otherwise CameraFollow pans all the way from the level start.
             Camera camera = Camera.main;

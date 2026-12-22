@@ -36,10 +36,12 @@ namespace Script.ManagerGame
             kills = new TextMeshProUGUI[count];
             for (int i = 0; i < count; i++)
             {
-                Vector2 position = new Vector2(i % 2 == 0 ? -380f : 380f, 210f - i / 2 * 112f); // two columns
-                Image card = RuntimeUI.CreatePanel(panel.transform, position, new Vector2(740f, 102f), EnemyJournal.All[i].Boss ? BossTint : RuntimeUI.CardTint);
-                titles[i] = RuntimeUI.CreateLabel(card.transform, "", new Vector2(-90f, 20f), new Vector2(520f, 44f), 32f);
-                details[i] = RuntimeUI.CreateLabel(card.transform, "", new Vector2(-90f, -22f), new Vector2(520f, 38f), 22f);
+                bool seven = count > 12; // seven rows, smaller cards: all still clear the Back button
+                float step = seven ? 82f : count > 10 ? 96f : 112f;
+                Vector2 position = new Vector2(i % 2 == 0 ? -380f : 380f, (seven ? 235f : count > 10 ? 225f : 210f) - i / 2 * step); // two columns
+                Image card = RuntimeUI.CreatePanel(panel.transform, position, new Vector2(740f, step - 10f), EnemyJournal.All[i].Boss ? BossTint : RuntimeUI.CardTint);
+                titles[i] = RuntimeUI.CreateLabel(card.transform, "", new Vector2(-90f, seven ? 15f : 20f), new Vector2(520f, 44f), seven ? 28f : 32f);
+                details[i] = RuntimeUI.CreateLabel(card.transform, "", new Vector2(-90f, seven ? -19f : -22f), new Vector2(520f, 34f), 22f);
                 kills[i] = RuntimeUI.CreateLabel(card.transform, "", new Vector2(275f, 0f), new Vector2(170f, 80f), 26f);
                 titles[i].alignment = details[i].alignment = TextAlignmentOptions.Left;
                 titles[i].color = details[i].color = kills[i].color = RuntimeUI.DarkText;

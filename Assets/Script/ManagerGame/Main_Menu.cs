@@ -92,6 +92,7 @@ namespace Script.ManagerGame
             {
                 BossFight.Active = false;
                 Charms.Reset();
+                Script.World.Pacts.Reset();
             }
             if (BossFight.OpenSetupOnMenu)
             {

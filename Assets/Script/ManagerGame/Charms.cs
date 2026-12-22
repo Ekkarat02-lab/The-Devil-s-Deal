@@ -44,9 +44,9 @@ namespace Script.ManagerGame
         // What each one does, next to its description.
         public static float SlashScale => IsWorn(CharmType.LongBlade) ? 1.4f : 1f;
         public static float BounceScale => IsWorn(CharmType.SpringBoots) ? 1.35f : 1f;
-        public static float SafeTimeScale => IsWorn(CharmType.IronSkin) ? 1.75f : 1f;
-        public static int HealPerKill => IsWorn(CharmType.Bloodthirst) ? 10 : 0;
-        public static float FocusTimeScale => IsWorn(CharmType.QuickFocus) ? 0.5f : 1f;
+        public static float SafeTimeScale => (IsWorn(CharmType.IronSkin) ? 1.75f : 1f) * Script.World.Pacts.SafeTime;
+        public static int HealPerKill => (IsWorn(CharmType.Bloodthirst) ? 10 : 0) + Script.World.Pacts.HealPerKill;
+        public static float FocusTimeScale => (IsWorn(CharmType.QuickFocus) ? 0.5f : 1f) * Script.World.Pacts.FocusTime;
         public static bool ReflectsShots => IsWorn(CharmType.MirrorBlade);
 
         public static float DamageScale
@@ -54,7 +54,7 @@ namespace Script.ManagerGame
             get
             {
                 Script.Player.PlayerHealth player = Script.Player.PlayerHealth.instance;
-                return IsWorn(CharmType.Fury) && player != null && player.CurrentHealth <= player.MaxHealth * 0.3f ? 1.5f : 1f;
+                return (IsWorn(CharmType.Fury) && player != null && player.CurrentHealth <= player.MaxHealth * 0.3f ? 1.5f : 1f) * Script.World.Pacts.Damage;
             }
         }
 

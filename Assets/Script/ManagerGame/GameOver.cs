@@ -50,6 +50,7 @@ namespace Script.ManagerGame
 
         public void gameOver()
         {
+            gameObject.SetActive(true); // found switched off in World_1 once: dying then showed nothing at all
             gameOverUI.SetActive(true);
             CreateCheckpointButtons();
         }

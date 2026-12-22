@@ -26,4 +26,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Boss Fight.unity
     guid: 4313334dc81b47840a0ac2b6ad36324f
+  - enabled: 1
+    path: Assets/Scenes/World_2.unity
+    guid: 71705789aceca5843b5756fc0ec71b00
   m_configObjects: {}

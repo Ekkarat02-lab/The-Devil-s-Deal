@@ -50,7 +50,7 @@ namespace Script.ManagerGame
                 Inventory.ItemInfo info = Inventory.Items[i];
                 ItemType item = (ItemType)i;
                 itemCards[i] = CreateCard(new Vector2(leftX, 150f - i * 122f), RuntimeUI.ItemIcon(item), info.Name,
-                    info.Description + "    Use: " + info.UseKey, () => BuyItem(item));
+                    info.Description + "    Use: " + Keys.Name(info.UseKey), () => BuyItem(item));
             }
 
             (string furyName, string furyText) = Charms.All[(int)CharmType.Fury];

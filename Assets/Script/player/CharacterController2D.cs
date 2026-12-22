@@ -212,7 +212,8 @@ namespace Script.player
                 return true;
             }
 
-            if (!DoubleJumpUnlocked || currentDoubleJumps >= maxDoubleJumps)
+            // The Pact of Wings gives its jump even before the Double Jump is found.
+            if (currentDoubleJumps >= (DoubleJumpUnlocked ? maxDoubleJumps : 0) + Script.World.Pacts.ExtraJumps)
             {
                 return false;
             }

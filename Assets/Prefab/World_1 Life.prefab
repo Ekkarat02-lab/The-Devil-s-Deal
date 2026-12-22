@@ -13557,6 +13557,8 @@ MonoBehaviour:
     - Room C - Arena
     - Room D - Tower
     - Room E - Secret
+    - Ember Shrine
+    - Descent 1
     health: {x: 0.8, y: 1.2}
     damage: {x: 0.8, y: 1.2}
   - name: 2 Forest
@@ -13572,6 +13574,8 @@ MonoBehaviour:
     - Village Street
     - Upper Village
     - Cellars
+    - Stone Vault
+    - Weighing Room
     health: {x: 1.2, y: 1.8}
     damage: {x: 1.2, y: 1.6}
   - name: 4 Castle
@@ -13600,6 +13604,8 @@ MonoBehaviour:
     - Summit
     - Long Descent
     - Cliff's Edge
+    - Bell Shaft
+    - Penitent's Climb
     health: {x: 1.8, y: 2.6}
     damage: {x: 1.8, y: 2.4}
   - name: 7 Depths
@@ -13609,6 +13615,8 @@ MonoBehaviour:
     - Crystal Cavern
     - Broken Bridge
     - Guardian's Den
+    - Echo Hall
+    - Descent 11
     health: {x: 2, y: 2.9}
     damage: {x: 2, y: 2.6}
   - name: 8 Dungeon
@@ -13616,6 +13624,8 @@ MonoBehaviour:
     - Dungeon Cells
     - Armory
     - Dungeon Stairs
+    - Clockwork Hall
+    - Descent 13
     health: {x: 2.3, y: 3.2}
     damage: {x: 2.2, y: 2.9}
   - name: 9 Ruins
@@ -13625,6 +13635,7 @@ MonoBehaviour:
     - Broken Tower
     - Ruined Roofs
     - Lost Gallery
+    - Burning Gallery
     health: {x: 2.6, y: 3.6}
     damage: {x: 2.5, y: 3.2}
   - name: 10 Throne
@@ -13632,6 +13643,23 @@ MonoBehaviour:
     - Room J - Throne
     health: {x: 1, y: 1}
     damage: {x: 3.2, y: 3.2}
+  - name: 11 Hollows
+    rooms:
+    - Silk Gate
+    - Web Corridor
+    - Silk Shaft
+    - Egg Chamber
+    - Hollow Bridge
+    - Spinner's Climb
+    - Quiet Nook
+    - Silent Gallery
+    - Weaver's Loft
+    - Brood Gate
+    - Broodmother's Lair
+    - Silk Vault
+    - Twin Flames
+    health: {x: 2.8, y: 3.8}
+    damage: {x: 2.6, y: 3.3}
   size: {x: 0.94, y: 1.1}
 --- !u!1 &4777831823017074025
 GameObject:

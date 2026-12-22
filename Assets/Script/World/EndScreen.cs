@@ -15,6 +15,7 @@ namespace Script.World
         private TextMeshProUGUI values;
         private TextMeshProUGUI title;
         private TextMeshProUGUI names;
+        private TextMeshProUGUI verdict;
         private GameObject toWorld;
 
         public void Build(Transform parent, UnityAction keepPlaying, UnityAction mainMenu)
@@ -27,11 +28,11 @@ namespace Script.World
             RuntimeUI.CreatePanel(panel.transform, Vector2.zero, new Vector2(1000f, 760f), RuntimeUI.PanelTint);
             title = RuntimeUI.CreateLabel(panel.transform, "World cleared", new Vector2(0f, 280f), new Vector2(900f, 110f), 76f);
             title.fontStyle = FontStyles.Bold;
-            RuntimeUI.CreateLabel(panel.transform, "Thank you for playing", new Vector2(0f, 195f), new Vector2(900f, 60f), 38f);
+            verdict = RuntimeUI.CreateLabel(panel.transform, "Thank you for playing", new Vector2(0f, 195f), new Vector2(900f, 60f), 38f);
 
-            names = RuntimeUI.CreateLabel(panel.transform, "Time\nDeaths\nRooms found", new Vector2(-170f, 25f), new Vector2(340f, 220f), 46f);
+            names = RuntimeUI.CreateLabel(panel.transform, "Time\nDeaths\nRooms found\nPacts signed", new Vector2(-170f, 15f), new Vector2(340f, 260f), 44f);
             names.alignment = TextAlignmentOptions.Left;
-            values = RuntimeUI.CreateLabel(panel.transform, "", new Vector2(170f, 25f), new Vector2(340f, 220f), 46f);
+            values = RuntimeUI.CreateLabel(panel.transform, "", new Vector2(170f, 15f), new Vector2(340f, 260f), 44f);
             values.alignment = TextAlignmentOptions.Right;
 
             Vector2 buttonSize = new Vector2(400f, 80f);
@@ -49,7 +50,8 @@ namespace Script.World
         public void Open()
         {
             TimeSpan time = TimeSpan.FromSeconds(WorldSave.PlayTime);
-            values.text = $"{(int)time.TotalHours}:{time:mm\\:ss}\n{WorldSave.Deaths}\n{CameraRoom.All.Count(room => room.Visited)} / {CameraRoom.All.Count}";
+            values.text = $"{(int)time.TotalHours}:{time:mm\\:ss}\n{WorldSave.Deaths}\n{CameraRoom.All.Count(room => room.Visited)} / {CameraRoom.All.Count}\n{Pacts.Count} / {Pacts.All.Length}";
+            verdict.text = Pacts.Verdict; // what the contracts made of the one who got through
             Show("World cleared", world: false);
         }
 

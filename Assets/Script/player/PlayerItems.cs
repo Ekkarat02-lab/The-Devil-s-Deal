@@ -28,13 +28,13 @@ namespace Script.Player
             }
 
             // Heal first, then take the potion: at full health nothing is used up.
-            if (Input.GetKeyDown(Inventory.Items[(int)ItemType.HealthPotion].UseKey) &&
+            if (Script.ManagerGame.Keys.Down(Inventory.Items[(int)ItemType.HealthPotion].UseKey) &&
                 Inventory.Count(ItemType.HealthPotion) > 0 && health.HealFromPotion(PotionHeal))
             {
                 Inventory.TakeOne(ItemType.HealthPotion);
             }
 
-            if (Input.GetKeyDown(Inventory.Items[(int)ItemType.PowerPotion].UseKey) && attack != null &&
+            if (Script.ManagerGame.Keys.Down(Inventory.Items[(int)ItemType.PowerPotion].UseKey) && attack != null &&
                 Inventory.TakeOne(ItemType.PowerPotion))
             {
                 attack.BoostDamage(PowerMultiplier, PowerSeconds);

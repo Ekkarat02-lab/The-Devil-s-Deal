@@ -5,39 +5,47 @@ using UnityEngine.UI;
 
 namespace Script.ManagerGame
 {
-    // Every key of the game on one screen. Opened from the Main Menu and from the pause menu.
+    // Every key of the game on one screen, opened from the Main Menu and from the pause menu.
+    // Click a key, then press the new one (Esc cancels); a key taken by another action swaps with it. Saved at once.
     public class ControlsMenu : MonoBehaviour
     {
-        // A key changed in the script that reads it has to be changed here too (potions come from Inventory).
-        private static readonly (string Key, string Action)[] Fight =
+        private static readonly (Keys.Act Act, string Action)[] Fight =
         {
-            ("A / D", "Move"),
-            ("Space", "Jump. Hold it to jump higher"),
-            ("1", "Dash"),
-            ("Left click", "Slash"),
-            ("S + Left click", "In the air: slash down and bounce"),
-            ("Right click", "Heavy slash, from level 2"),
-            ("2", "Double slash"),
-            ("3", "Wave"),
+            (Keys.Act.Left, "Move left"),
+            (Keys.Act.Right, "Move right"),
+            (Keys.Act.Jump, "Jump. Hold it to jump higher"),
+            (Keys.Act.Dash, "Dash"),
+            (Keys.Act.Slash, "Slash"),
+            (Keys.Act.Down, "Hold + Slash in the air: slash down"),
+            (Keys.Act.HeavySlash, "Heavy slash"),
+            (Keys.Act.DoubleSlash, "Double slash"),
+            (Keys.Act.Wave, "Wave"),
         };
 
-        private static readonly (string Key, string Action)[] Other =
+        private static readonly (Keys.Act Act, string Action)[] Other =
         {
-            (ItemKey(ItemType.HealthPotion), ItemText(ItemType.HealthPotion)),
-            (ItemKey(ItemType.PowerPotion), ItemText(ItemType.PowerPotion)),
-            ("B", "Shop"),
-            ("C", "Charms"),
-            ("M", "Map and travel, only in World"),
-            ("J", "Enemy journal"),
-            ("E", "Talk. In the levels, L for the next line"),
-            (Script.Player.PlayerFocus.Key.ToString(), "Hold to heal. Hits fill the bar"),
-            ("Esc", "Pause"),
+            (Keys.Act.HealthPotion, ItemText(ItemType.HealthPotion)),
+            (Keys.Act.PowerPotion, ItemText(ItemType.PowerPotion)),
+            (Keys.Act.Heal, "Hold to heal. Hits fill the bar"),
+            (Keys.Act.Talk, "Talk. In the levels, L for the next line"),
+            (Keys.Act.Shop, "Shop"),
+            (Keys.Act.Charms, "Charms"),
+            (Keys.Act.Map, "Map and travel, only in World"),
+            (Keys.Act.Journal, "Enemy journal"),
         };
 
-        private static string ItemKey(ItemType item) => Inventory.Items[(int)item].UseKey.ToString();
+        private static readonly Color KeyColor = Color.white;
+        private static readonly Color WaitingColor = new Color(1f, 0.8f, 0.35f);
+
         private static string ItemText(ItemType item) => Inventory.Items[(int)item].Name + ": " + Inventory.Items[(int)item].Description;
 
         private GameObject panel;
+        private readonly TextMeshProUGUI[] keyLabels = new TextMeshProUGUI[System.Enum.GetValues(typeof(Keys.Act)).Length];
+        private readonly Image[] keyCells = new Image[System.Enum.GetValues(typeof(Keys.Act)).Length];
+        private int waiting = -1;           // the action waiting for its new key
+        private int waitingSince;           // frame: the click that started it is not the new key
+        private bool releaseNextFrame;      // the key just pressed must not also do its job (C opening the charms)
+        private float ignoreClicksUntil;    // a mouse button just bound: its release would click the cell under it
 
         public void Build(Transform canvas, UnityAction onBack)
         {
@@ -51,27 +59,117 @@ namespace Script.ManagerGame
                 .fontStyle = FontStyles.Bold;
             CreateColumn(Fight, -365f);
             CreateColumn(Other, 365f);
-            RuntimeUI.CreateLabel(panel.transform, "In World, double jump, dash and climbing walls have to be found first", new Vector2(0f, -270f), new Vector2(1400f, 40f), 28f);
-            RuntimeUI.CreateButton(panel.transform, "Back", new Vector2(0f, -355f), new Vector2(400f, 80f), onBack);
+            CreateRow(null, "Esc", "Pause. Always Esc", 365f, 265f - Other.Length * 60f);
+            RuntimeUI.CreateLabel(panel.transform, "Click a key, then press the new one (Esc cancels)\n<size=80%>In World, double jump, dash and climbing walls have to be found first</size>",
+                new Vector2(0f, -278f), new Vector2(1400f, 70f), 27f);
+            RuntimeUI.CreateButton(panel.transform, "Back", new Vector2(-480f, -355f), new Vector2(400f, 80f), () =>
+            {
+                Cancel();
+                onBack();
+            });
+            RuntimeUI.CreateButton(panel.transform, "Reset keys", new Vector2(0f, -355f), new Vector2(400f, 80f), () =>
+            {
+                Cancel();
+                Keys.ResetAll();
+                Refresh();
+            });
+            // Shows "ภาษา: ไทย" in Thai: the label itself is translated.
+            RuntimeUI.CreateButton(panel.transform, "Language: English", new Vector2(480f, -355f), new Vector2(400f, 80f), () =>
+            {
+                Cancel();
+                Lang.Set(!Lang.Thai);
+            });
             panel.SetActive(false);
         }
 
-        private void CreateColumn((string Key, string Action)[] rows, float x)
+        private void CreateColumn((Keys.Act Act, string Action)[] rows, float x)
         {
-            for (int i = 0; i < rows.Length; i++)
+            for (int i = 0; i < rows.Length; i++) CreateRow(rows[i].Act, null, rows[i].Action, x, 265f - i * 60f); // 9 rows end above the note
+        }
+
+        // A key cell (a button, unless it is fixed) and what it does.
+        private void CreateRow(Keys.Act? act, string fixedKey, string action, float x, float y)
+        {
+            Image cell;
+            if (act.HasValue)
             {
-                float y = 265f - i * 60f; // 9 rows end above the note at -270
-                Transform key = RuntimeUI.CreatePanel(panel.transform, new Vector2(x - 235f, y), new Vector2(230f, 58f), Color.white).transform;
-                TextMeshProUGUI keyLabel = RuntimeUI.CreateLabel(key, rows[i].Key, Vector2.zero, new Vector2(220f, 50f), 28f);
-                keyLabel.color = RuntimeUI.DarkText;
-                keyLabel.fontStyle = FontStyles.Bold;
-                RuntimeUI.CreateLabel(panel.transform, rows[i].Action, new Vector2(x + 115f, y), new Vector2(440f, 50f), 26f)
-                    .alignment = TextAlignmentOptions.Left;
+                int index = (int)act.Value;
+                Button button = RuntimeUI.CreateButton(panel.transform, "", new Vector2(x - 235f, y), new Vector2(230f, 54f), () => Listen(index));
+                cell = button.GetComponent<Image>();
+                keyLabels[index] = button.GetComponentInChildren<TextMeshProUGUI>();
+                keyCells[index] = cell;
+            }
+            else
+            {
+                cell = RuntimeUI.CreatePanel(panel.transform, new Vector2(x - 235f, y), new Vector2(230f, 54f), KeyColor);
+                TextMeshProUGUI label = RuntimeUI.CreateLabel(cell.transform, fixedKey, Vector2.zero, new Vector2(220f, 50f), 28f);
+                label.color = RuntimeUI.DarkText;
+                label.fontStyle = FontStyles.Bold;
+            }
+            RuntimeUI.CreateLabel(panel.transform, action, new Vector2(x + 115f, y), new Vector2(440f, 50f), 26f)
+                .alignment = TextAlignmentOptions.Left;
+        }
+
+        private void Listen(int index)
+        {
+            if (Time.unscaledTime < ignoreClicksUntil) return;
+            Cancel();
+            waiting = index;
+            waitingSince = Time.frameCount;
+            Keys.Listening = true;
+            keyLabels[index].text = "Press a key";
+            keyCells[index].color = WaitingColor;
+        }
+
+        private void Update()
+        {
+            if (releaseNextFrame)
+            {
+                releaseNextFrame = false;
+                Keys.Listening = false;
+            }
+            if (waiting < 0 || Time.frameCount == waitingSince) return;
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                Cancel(true);
+                return;
+            }
+            KeyCode key = Keys.Pressed();
+            if (key == KeyCode.None) return;
+            Keys.Set((Keys.Act)waiting, key);
+            if (key >= KeyCode.Mouse0 && key <= KeyCode.Mouse6) ignoreClicksUntil = Time.unscaledTime + 0.3f;
+            Cancel(true);
+        }
+
+        // Stops waiting. After a key press Keys.Listening stays on until the next frame, so that key does nothing else.
+        private void Cancel(bool byKey = false)
+        {
+            if (waiting >= 0 && byKey) releaseNextFrame = true;
+            else if (!releaseNextFrame) Keys.Listening = false;
+            waiting = -1;
+            Refresh();
+        }
+
+        private void Refresh()
+        {
+            for (int i = 0; i < keyLabels.Length; i++)
+            {
+                if (keyLabels[i] == null) continue;
+                keyLabels[i].text = Keys.Name((Keys.Act)i);
+                keyCells[i].color = KeyColor;
             }
         }
 
-        public void Open() => panel.SetActive(true);
+        public void Open()
+        {
+            Refresh();
+            panel.SetActive(true);
+        }
 
-        public void Close() => panel.SetActive(false);
+        public void Close()
+        {
+            Cancel();
+            panel.SetActive(false);
+        }
     }
 }

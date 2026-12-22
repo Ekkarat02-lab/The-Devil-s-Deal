@@ -58,7 +58,7 @@ namespace Script.World
         }
 
         // Two grey teeth per unit, drawn here: the project has no spike art.
-        private static Sprite Art()
+        internal static Sprite Art() // SpikeTrap draws the same teeth
         {
             if (art != null) return art;
             const int size = 16;
