@@ -134,6 +134,7 @@ namespace Script.ManagerGame
             System.Array.Clear(counts, 0, counts.Length);
             System.Array.Clear(upgradeLevels, 0, upgradeLevels.Length);
             Charms.Reset();
+            Moves.Reset();
             Script.World.Pacts.Reset();
         }
 
@@ -145,6 +146,7 @@ namespace Script.ManagerGame
             for (int i = 0; i < counts.Length; i++) PlayerPrefs.SetInt(prefix + "item." + i, counts[i]);
             for (int i = 0; i < upgradeLevels.Length; i++) PlayerPrefs.SetInt(prefix + "upgrade." + i, upgradeLevels[i]);
             Charms.Save(prefix);
+            Moves.Save(prefix);
             Script.World.Pacts.Save(prefix);
             Difficulty.Save(prefix);
         }
@@ -157,6 +159,7 @@ namespace Script.ManagerGame
             for (int i = 0; i < upgradeLevels.Length; i++)
                 upgradeLevels[i] = Mathf.Clamp(PlayerPrefs.GetInt(prefix + "upgrade." + i, 0), 0, MaxUpgradeLevel);
             Charms.Load(prefix);
+            Moves.Load(prefix);
             Script.World.Pacts.Load(prefix);
             Difficulty.Load(prefix);
         }

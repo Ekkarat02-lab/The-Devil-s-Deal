@@ -19,6 +19,8 @@ namespace Script.ManagerGame
         [Tooltip("Optional: played the first time the player reaches this checkpoint")]
         [SerializeField] private AudioClip reachedSound;
         [SerializeField] private float popScale = 1.3f;
+        [Tooltip("The floor around this flag is a safe zone: no damage, slow healing, and the shop opens there")]
+        [SerializeField] private bool safeZone = true;
 
         // Static so it survives the scene reload done by the Game Over buttons.
         private static string savedScene;
@@ -55,11 +57,12 @@ namespace Script.ManagerGame
 
         private void OnTriggerEnter2D(Collider2D other)
         {
-            if (!other.CompareTag("Player"))
-            {
-                return;
-            }
+            if (other.CompareTag("Player")) Reach(other.transform);
+        }
 
+        // Also when the player walks into this flag's SafeZone.
+        public void Reach(Transform other)
+        {
             if (savedScene != gameObject.scene.name)
             {
                 // Not Clear(): enemies killed before this first checkpoint must stay dead after a respawn.
@@ -71,7 +74,7 @@ namespace Script.ManagerGame
             bool firstTime = !reached.ContainsKey(number);
 
             // The player's own position, not the checkpoint pivot, so it never respawns inside the ground.
-            reached[number] = other.transform.position;
+            reached[number] = other.position;
             selected = number; // where a saved game continues
             bool saved = Script.World.WorldSave.Save();
 
@@ -90,6 +93,7 @@ namespace Script.ManagerGame
         // After a respawn the scene is fresh, so re-tint the checkpoints already reached (quietly, no pop/sound).
         private void Start()
         {
+            if (safeZone) gameObject.AddComponent<Script.World.SafeZone>();
             if (IsReached)
             {
                 ShowReached();
@@ -124,6 +128,23 @@ namespace Script.ManagerGame
         // Numbers of the checkpoints reached in the current level, lowest first.
         public static IReadOnlyCollection<int> Reached =>
             savedScene == SceneManager.GetActiveScene().name ? reached.Keys : (IReadOnlyCollection<int>)System.Array.Empty<int>();
+
+        // Not a checkpoint in the scene: where the player stood before walking into a boss room (BossArena), set when the
+        // fight kills them. Restart, the Main Menu's Continue and the next launch then start there instead of checkpoints
+        // away. The next checkpoint touched takes over again.
+        public const int BossDoor = 0;
+
+        public static void SetBossDoor(Vector3 position)
+        {
+            string scene = SceneManager.GetActiveScene().name;
+            if (savedScene != scene)
+            {
+                reached.Clear();
+                savedScene = scene;
+            }
+            reached[BossDoor] = position;
+            selected = BossDoor;
+        }
 
         // Call before reloading the scene; the player then starts at this checkpoint.
         public static void Select(int checkpointNumber)
@@ -216,6 +237,15 @@ namespace Script.ManagerGame
             if (savedScene != player.gameObject.scene.name || !reached.TryGetValue(selected, out Vector3 position))
             {
                 return false;
+            }
+
+            // A save from before the map was rearranged: its spot is rock or another room now. Start at the flag
+            // itself, or where the level starts when that flag is gone.
+            if (selected != BossDoor)
+            {
+                Checkpoint flag = System.Array.Find(FindObjectsByType<Checkpoint>(FindObjectsSortMode.None), c => c.number == selected);
+                if (flag == null) return false;
+                if (Vector2.Distance(flag.transform.position, position) > 15f) position = flag.transform.position + Vector3.up * 2f;
             }
 
             Place(player, position);

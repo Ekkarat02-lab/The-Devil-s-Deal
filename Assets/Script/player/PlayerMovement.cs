@@ -56,6 +56,10 @@ namespace Script.Player
                  "the dash shows just the first run frame and looks like no animation at all.")]
         [SerializeField] private float dashAnimationSpeed = 6f;
 
+        [Header("Air dash (key K)")]
+        [SerializeField] private float airDashSpeed = 32f; // running is 15, the dash strike 24
+        [SerializeField] private float airDashDistance = 8f;
+
         private const string GroundedParameter = "Grounded";
         private const string SpeedParameter = "Speed";
         private const string JumpParameter = "jump";
@@ -88,6 +92,10 @@ namespace Script.Player
             new System.Collections.Generic.HashSet<Script.Enemy.EnemyRecieveDamage>();
         private Script.PlayerAttack.Attack attack;
         private float dashEndTime;
+        private bool airDashReady = true; // once each time in the air
+        private bool airDashQueued;
+        private float airDashUntil;
+        private float airDashDirection;
         private float nextDashTime;
         public (float left, float total) StrikeCooldown => (Mathf.Max(0f, nextDashTime - Time.time), dashCooldown * Inventory.CooldownScale);
 
@@ -181,11 +189,24 @@ namespace Script.Player
                 dashQueued = true;
             }
 
+            if (Script.ManagerGame.Keys.Down(Script.ManagerGame.Keys.Act.AirDash)) TryAirDash();
+
             UpdateAnimator();
             if (!dashing)
             {
                 UpdateFacingDirection();
             }
+        }
+
+        // A fast straight dash the way the player faces, only in the air and once until they land or hold a wall.
+        // It moves only: no hit, and it does not break dash walls.
+        public bool TryAirDash()
+        {
+            // Not out of a Ground Slam: it would float away and still strike on landing.
+            if (!airDashReady || dashing || slamLanded != null || controller.IsGrounded() || Rooted || Time.time < stunnedUntil || Time.time < knockbackUntil) return false;
+            airDashReady = false;
+            airDashQueued = true;
+            return true;
         }
 
         private void FixedUpdate()
@@ -196,9 +217,11 @@ namespace Script.Player
             {
                 lastGroundedTime = Time.time;
                 lastGroundY = body.position.y;
+                airDashReady = true;
             }
             else if (controller.WallSliding)
             {
+                airDashReady = true;
                 lastGroundY = body.position.y; // a fall is measured from where the player let go of the wall
             }
             else if (health != null && lastGroundY - body.position.y > safeFallHeight && NothingBelow())
@@ -211,6 +234,21 @@ namespace Script.Player
             if (Time.time < knockbackUntil)
             {
                 dashQueued = false;
+                airDashQueued = false;
+                airDashUntil = 0f;
+                return;
+            }
+
+            if (airDashQueued)
+            {
+                airDashQueued = false;
+                airDashDirection = Mathf.Sign(transform.right.x);
+                airDashUntil = Time.time + airDashDistance / airDashSpeed;
+            }
+            if (Time.time < airDashUntil)
+            {
+                // Straight line, like the dash strike: y = 0 cancels gravity for its quarter second.
+                body.linearVelocity = new Vector2(airDashDirection * airDashSpeed, 0f);
                 return;
             }
 
@@ -308,11 +346,33 @@ namespace Script.Player
         // (Boss Fight mode's Guardian stands 15 under the scene's start: every fight began 23 HP down).
         public void ForgetFall() => lastGroundY = transform.position.y;
         public float FallSpeed => Mathf.Max(0f, -body.linearVelocity.y);
+        public float RiseSpeed => Mathf.Max(0f, body.linearVelocity.y);
+
+        // Attack's Rising Slash: off the floor like a jump, this much of one. False when it can't be done now.
+        public bool Rise(float jumps)
+        {
+            if (!enabled || dashing) return false;
+            controller.Launch(new Vector2(body.linearVelocity.x, controller.JumpSpeed * jumps), true);
+            return true;
+        }
+
+        // Attack's Ground Slam: straight down; `landed` is called when the floor is reached.
+        private System.Action slamLanded;
+        public bool Slam(float speed, System.Action landed)
+        {
+            if (!enabled || dashing || Time.time < airDashUntil) return false; // the air dash would hold it level
+            controller.Launch(new Vector2(0f, -speed), false);
+            slamLanded = landed;
+            return true;
+        }
 
         // The down slash hit an enemy: spring off it, with the double jump back.
         public void Bounce()
         {
             if (!enabled || dashing) return;
+            slamLanded = null; // bounced off a head instead of reaching the floor
+            airDashUntil = 0f; // an air dash still running would cancel the bounce
+            airDashReady = true;
             controller.Launch(new Vector2(body.linearVelocity.x, controller.JumpSpeed * bounceJumpFactor * Charms.BounceScale), true);
             lastGroundY = body.position.y; // fall damage counts from here, like from any other ground
         }
@@ -321,7 +381,10 @@ namespace Script.Player
         public void KnockBack(float sourceX)
         {
             if (!enabled || dashing) return;
-            controller.Launch(new Vector2(Mathf.Sign(body.position.x - sourceX) * hurtKnockback.x, hurtKnockback.y), false);
+            float away = Mathf.Sign(body.position.x - sourceX);
+            // Not back through a doorway into the room just left: the view flipped between the two rooms.
+            if (Script.World.CameraRoom.DoorAhead(body.position, away)) away = 0f;
+            controller.Launch(new Vector2(away * hurtKnockback.x, hurtKnockback.y), false);
             knockbackUntil = Time.time + hurtKnockbackTime;
         }
 
@@ -346,6 +409,10 @@ namespace Script.Player
 
         private void HandleLanded()
         {
+            System.Action slam = slamLanded;
+            slamLanded = null;
+            slam?.Invoke();
+
             // lastGroundY is still the ground we left: Landed fires before FixedUpdate refreshes it.
             float drop = lastGroundY - body.position.y;
             if (drop > safeFallHeight && health != null)

@@ -11,12 +11,14 @@ namespace Script.ManagerGame
         {
             Left, Right, Jump, Dash, Slash, Down, HeavySlash, DoubleSlash, Wave,
             HealthPotion, PowerPotion, Heal, Talk, Shop, Charms, Map, Journal,
+            AirDash, // new ones go last: the Defaults below are in this order
         }
 
         private static readonly KeyCode[] Defaults =
         {
             KeyCode.A, KeyCode.D, KeyCode.Space, KeyCode.Alpha1, KeyCode.Mouse0, KeyCode.S, KeyCode.Mouse1, KeyCode.Alpha2, KeyCode.Alpha3,
             KeyCode.Q, KeyCode.R, KeyCode.F, KeyCode.E, KeyCode.B, KeyCode.C, KeyCode.M, KeyCode.J,
+            KeyCode.K,
         };
 
         private const string Prefix = "keys.";
@@ -35,6 +37,11 @@ namespace Script.ManagerGame
                 if (bound != null) return bound;
                 bound = new KeyCode[Defaults.Length];
                 for (int i = 0; i < bound.Length; i++) bound[i] = (KeyCode)PlayerPrefs.GetInt(Prefix + (Act)i, (int)Defaults[i]);
+                // An action added by an update has no saved key: if its default is one the player already gave to
+                // something else, it starts with no key (Settings shows it) instead of one key doing two things.
+                for (int i = 0; i < bound.Length; i++)
+                    if (!PlayerPrefs.HasKey(Prefix + (Act)i) && Array.FindAll(bound, k => k == bound[i]).Length > 1)
+                        bound[i] = KeyCode.None;
                 return bound;
             }
         }

@@ -47,6 +47,7 @@ namespace Script.World
             Inventory.Reset();
             Difficulty.Current = BossFight.Mode;
             Charms.UnlockAll(); // every charm can be worn here, collected or not
+            Moves.UnlockAll();
             Charms.Wear(BossFight.Worn);
         }
 

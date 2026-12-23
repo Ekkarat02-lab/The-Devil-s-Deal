@@ -87,7 +87,7 @@ namespace Script.Enemy
         // big: shown as a large red number (the wave slash's stacked hits).
         public void DealDamage(float damage, bool big = false)
         {
-            if (isDead || damage <= 0f || IsDodging)
+            if (isDead || damage <= 0f || IsDodging || Script.World.SafeZone.PlayerInside) // a truce both ways
             {
                 return;
             }

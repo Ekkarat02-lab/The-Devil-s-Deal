@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace Script.ManagerGame
 {
     // Buy items and permanent upgrades with coins. Lives on the PauseMenu object and opens while the game
-    // is paused (Shop button in the pause menu, or B in a level).
+    // is paused (Shop button in the pause menu, or B), both only while the player stands in a SafeZone.
     public class ShopMenu : MonoBehaviour
     {
         // One row of the shop: what it shows that changes after a purchase.

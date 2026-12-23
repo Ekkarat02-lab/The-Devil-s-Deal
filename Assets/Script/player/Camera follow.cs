@@ -14,6 +14,14 @@ namespace Script.player
         private float shakeEndTime;
         private float shakeMagnitude;
 
+        // Walking into another room, like Hollow Knight: the screen goes black, the camera jumps to the new room,
+        // the picture comes back. Without it the camera swept across the wall between the two.
+        private const float FadeOut = 0.12f, FadeIn = 0.28f;
+        private Script.World.CameraRoom room;
+        private float changedAt = -1f; // unscaled: the pause menu stops Time.time
+        private bool jumped;
+        private UnityEngine.UI.Image black;
+
         private void Start()
         {
             camera = GetComponent<Camera>();
@@ -50,7 +58,25 @@ namespace Script.player
                 Vector3 point = camera.WorldToViewportPoint(target.position);
                 Vector3 delta = target.position - camera.ViewportToWorldPoint(new Vector3(0.5f, 0.5f, point.z));
                 Vector3 destination = KeepInRoom(transform.position + delta);
-                transform.position = Vector3.SmoothDamp(transform.position, destination, ref velocity, dampTime);
+
+                Script.World.CameraRoom now = Script.World.CameraRoom.Current;
+                if (now != room)
+                {
+                    if (room != null && changedAt < 0f) { changedAt = Time.unscaledTime; jumped = false; } // not at the scene's start, not twice on a doorstep
+                    room = now;
+                }
+                float since = changedAt < 0f ? -1f : Time.unscaledTime - changedAt;
+                if (since >= FadeOut && !jumped)
+                {
+                    // The jump's frame is fully black, however late it comes: a slow frame showed the cut half lit.
+                    changedAt = Time.unscaledTime - FadeOut; since = FadeOut; jumped = true;
+                    transform.position = destination; velocity = Vector3.zero;
+                }
+                else if (since >= FadeOut + FadeIn) { changedAt = -1f; since = -1f; }
+                SetBlack(since < 0f ? 0f : since < FadeOut ? since / FadeOut : 1f - (since - FadeOut) / FadeIn);
+
+                // While it darkens the camera stays on the old room.
+                if (since < 0f || since > FadeOut) transform.position = Vector3.SmoothDamp(transform.position, destination, ref velocity, dampTime);
             }
 
             followPosition = transform.position;
@@ -60,6 +86,23 @@ namespace Script.player
             {
                 transform.position += (Vector3)(Random.insideUnitCircle * shakeMagnitude);
             }
+        }
+
+        // Under the HUD (its canvases are order 0 and up), over the world.
+        private void SetBlack(float alpha)
+        {
+            if (black == null)
+            {
+                if (alpha <= 0f) return;
+                Canvas canvas = new GameObject("Room Fade").AddComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.sortingOrder = -10;
+                RectTransform whole = Script.ManagerGame.RuntimeUI.CreateRect("Black", canvas.transform, Vector2.zero, Vector2.zero);
+                Script.ManagerGame.RuntimeUI.Stretch(whole);
+                black = whole.gameObject.AddComponent<UnityEngine.UI.Image>();
+                black.raycastTarget = false;
+            }
+            black.color = new Color(0f, 0f, 0f, Mathf.Clamp01(alpha));
         }
 
         private Vector3 KeepInRoom(Vector3 position) =>

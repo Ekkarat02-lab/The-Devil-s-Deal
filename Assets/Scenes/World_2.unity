@@ -650,6 +650,7 @@ MonoBehaviour:
   reward: 4
   coins: 200
   charm: 0
+  move: 0
   bobHeight: 0.25
 --- !u!61 &132789775
 BoxCollider2D:
@@ -897,6 +898,7 @@ MonoBehaviour:
   reachedColor: {r: 0.45, g: 1, b: 0.45, a: 1}
   reachedSound: {fileID: 0}
   popScale: 1.3
+  safeZone: 1
 --- !u!61 &190860833
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -4001,6 +4003,7 @@ MonoBehaviour:
   reward: 2
   coins: 400
   charm: 0
+  move: 0
   bobHeight: 0.25
 --- !u!61 &692969193
 BoxCollider2D:
@@ -5341,6 +5344,7 @@ MonoBehaviour:
   reachedColor: {r: 0.45, g: 1, b: 0.45, a: 1}
   reachedSound: {fileID: 0}
   popScale: 1.3
+  safeZone: 1
 --- !u!61 &878453342
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -6212,72 +6216,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
---- !u!1001 &1043769876
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1300511458}
-    m_Modifications:
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 160
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -171.7
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5083328333361397642, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_Sprite
-      value: 
-      objectReference: {fileID: 21300000, guid: c8c5682632b607340b525fd2cc04679b, type: 3}
-    - target: {fileID: 8831616324101477340, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_Name
-      value: Hellhound
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
---- !u!4 &1043769877 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-  m_PrefabInstance: {fileID: 1043769876}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1053814676
 GameObject:
   m_ObjectHideFlags: 0
@@ -6684,6 +6622,7 @@ MonoBehaviour:
   reward: 2
   coins: 1500
   charm: 0
+  move: 0
   bobHeight: 0.25
 --- !u!61 &1116034377
 BoxCollider2D:
@@ -6872,6 +6811,7 @@ MonoBehaviour:
   reward: 2
   coins: 300
   charm: 0
+  move: 0
   bobHeight: 0.25
 --- !u!61 &1119991242
 BoxCollider2D:
@@ -8032,15 +7972,12 @@ Transform:
   m_Children:
   - {fileID: 1900319260}
   - {fileID: 1198660837}
-  - {fileID: 1466987635}
-  - {fileID: 1820357293}
   - {fileID: 938487304}
   - {fileID: 622243977}
   - {fileID: 1716232223}
   - {fileID: 1831260581}
   - {fileID: 558265924}
   - {fileID: 71891662}
-  - {fileID: 1043769877}
   - {fileID: 175730599}
   - {fileID: 1744876652}
   - {fileID: 2137626859}
@@ -8858,72 +8795,6 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: 205641208985643823, guid: 5d5c347d11a0cbe48bc8d1c3ac22c2f6, type: 3}
   m_PrefabInstance: {fileID: 1464398352}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &1466987634
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1300511458}
-    m_Modifications:
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 112
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -13.7
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5083328333361397642, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_Sprite
-      value: 
-      objectReference: {fileID: 21300000, guid: c8c5682632b607340b525fd2cc04679b, type: 3}
-    - target: {fileID: 8831616324101477340, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_Name
-      value: Hellhound
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
---- !u!4 &1466987635 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-  m_PrefabInstance: {fileID: 1466987634}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1468238736
 PrefabInstance:
@@ -189269,72 +189140,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
---- !u!1001 &1820357292
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1300511458}
-    m_Modifications:
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 132.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -69.7
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5083328333361397642, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_Sprite
-      value: 
-      objectReference: {fileID: 21300000, guid: c8c5682632b607340b525fd2cc04679b, type: 3}
-    - target: {fileID: 8831616324101477340, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-      propertyPath: m_Name
-      value: Hellhound
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
---- !u!4 &1820357293 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 4328680266557460326, guid: 8d5a43b3e10273b4e8df86a00506ee98, type: 3}
-  m_PrefabInstance: {fileID: 1820357292}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1831260580
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -190802,6 +190607,7 @@ MonoBehaviour:
   reward: 4
   coins: 200
   charm: 0
+  move: 0
   bobHeight: 0.25
 --- !u!61 &2065905262
 BoxCollider2D:

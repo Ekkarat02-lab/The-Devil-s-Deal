@@ -20,7 +20,7 @@ namespace Script.ManagerGame
         private WorldMap map;
         private EndScreen end;
         private static PauseMenu instance;
-        private Button mapButton;
+        private Button mapButton, shopButton;
         private TMPro.TMP_Text charmsLabel, journalLabel;
         private Slider volumeSlider;
         private TMPro.TextMeshProUGUI skillLabel;
@@ -57,11 +57,11 @@ namespace Script.ManagerGame
                 .fontStyle = TMPro.FontStyles.Bold;
             RuntimeUI.CreateButton(panel.transform, "Resume", new Vector2(0f, 270f), buttonSize, Resume);
             RuntimeUI.CreateButton(panel.transform, "Restart", new Vector2(0f, 194f), buttonSize, Restart);
-            RuntimeUI.CreateButton(panel.transform, "Shop", new Vector2(0f, 118f), buttonSize, OpenShop);
+            shopButton = RuntimeUI.CreateButton(panel.transform, "Shop", new Vector2(0f, 118f), buttonSize, OpenShop);
             charmsLabel = RuntimeUI.CreateButton(panel.transform, "Charms", new Vector2(0f, 42f), buttonSize, OpenCharms).GetComponentInChildren<TMPro.TMP_Text>();
             mapButton = RuntimeUI.CreateButton(panel.transform, "Map", new Vector2(0f, -34f), buttonSize, OpenMap);
             journalLabel = RuntimeUI.CreateButton(panel.transform, "Journal", new Vector2(0f, -110f), buttonSize, OpenJournal).GetComponentInChildren<TMPro.TMP_Text>();
-            RuntimeUI.CreateButton(panel.transform, "Controls", new Vector2(0f, -186f), buttonSize, OpenControls);
+            RuntimeUI.CreateButton(panel.transform, "Settings", new Vector2(0f, -186f), buttonSize, OpenControls);
             RuntimeUI.CreateButton(panel.transform, "Main Menu", new Vector2(0f, -262f), buttonSize, MainMenu);
             volumeSlider = RuntimeUI.CreateVolumeSlider(panel.transform, new Vector2(0f, -390f), new Vector2(400f, 30f));
             skillLabel = RuntimeUI.CreateLabel(panel.transform, "", new Vector2(0f, -432f), new Vector2(480f, 34f), 24f);
@@ -113,14 +113,19 @@ namespace Script.ManagerGame
                 else if (Time.timeScale > 0f) Pause();
             }
 
-            // B: straight to the shop (and B again closes it and resumes).
+            // B: straight to the shop (and B again closes it and resumes). Only in a safe zone (SafeZone).
             if (Keys.Down(Keys.Act.Shop) && SceneManager.GetActiveScene().buildIndex > 0)
             {
                 if (shop.IsOpen) Resume();
                 else if (!IsPaused && Time.timeScale > 0f)
                 {
-                    Pause();
-                    OpenShop();
+                    if (SafeZone.PlayerInside)
+                    {
+                        Pause();
+                        OpenShop();
+                    }
+                    else if (Script.Player.PlayerHealth.instance != null && Script.Player.PlayerHealth.instance.TryGetComponent(out Script.Player.PlayerHUD hud))
+                        hud.ShowMessage("<size=60%>The shop opens only in a safe zone, at a checkpoint flag</size>", 2.5f);
                 }
             }
 
@@ -174,6 +179,7 @@ namespace Script.ManagerGame
         private void BackFromControls()
         {
             controls.Close();
+            volumeSlider.SetValueWithoutNotify(GameSettings.Volume); // may have changed in Settings
             panel.SetActive(true);
         }
 
@@ -234,6 +240,8 @@ namespace Script.ManagerGame
             RuntimeUI.EnsureEventSystem();
             volumeSlider.SetValueWithoutNotify(GameSettings.Volume); // may have changed on the Main Menu's slider
             mapButton.interactable = CameraRoom.All.Count > 0;
+            shopButton.interactable = SafeZone.PlayerInside;
+            shopButton.GetComponentInChildren<TMPro.TMP_Text>().text = SafeZone.PlayerInside ? "Shop" : "Shop: at a checkpoint flag";
             charmsLabel.text = "Charms (" + Keys.Name(Keys.Act.Charms) + ")"; // the keys may have changed in Controls
             mapButton.GetComponentInChildren<TMPro.TMP_Text>().text = "Map (" + Keys.Name(Keys.Act.Map) + ")";
             journalLabel.text = "Journal (" + Keys.Name(Keys.Act.Journal) + ")";

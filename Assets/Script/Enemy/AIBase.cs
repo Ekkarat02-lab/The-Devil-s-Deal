@@ -40,6 +40,8 @@ public abstract class AIBase : MonoBehaviour, Script.Enemy.IDodger
     private Coroutine attackRoutine;
     private bool retreated;
     private float retreatUntil;
+    private float lastSeenX;
+    private float searchUntil;
 
     protected virtual void Awake()
     {
@@ -69,9 +71,16 @@ public abstract class AIBase : MonoBehaviour, Script.Enemy.IDodger
 
         if (!PlayerDetected())
         {
-            Patrol();
+            // Lost them: to where they were last seen, and wait there a moment, before it patrols again.
+            float toSpot = lastSeenX - rigidbody2D.position.x;
+            if (moveSpeed <= 0f || Time.time >= searchUntil) Patrol();
+            else if (Mathf.Abs(toSpot) <= stopDistance || LedgeCheck.Blocked(body, toSpot, groundLayers)) { CancelAttack(); StopMoving(); }
+            else { CancelAttack(); MoveHorizontally(toSpot > 0f ? 1 : -1); }
             return;
         }
+        lastSeenX = player.position.x;
+        searchUntil = Time.time + Script.Enemy.EnemyBrain.SearchTime;
+        Script.Enemy.EnemyBrain.Engage(this, rigidbody2D.position.x - lastSeenX);
 
         // Horizontal check: full distance made the enemy jitter under a player standing above it.
         // moveSpeed 0 = stationary shooter (Devil): it attacks anywhere inside detectionRadius.
@@ -89,7 +98,7 @@ public abstract class AIBase : MonoBehaviour, Script.Enemy.IDodger
             return;
         }
 
-        if (moveSpeed > 0f && HorizontalGapToPlayer() > stopDistance &&
+        if (moveSpeed > 0f && HorizontalGapToPlayer() > stopDistance && !Script.World.CameraRoom.DoorAhead(body.bounds.center, deltaX) &&
             (!LedgeCheck.AtLedge(body, deltaX, groundLayers) || Script.Enemy.EnemyBrain.CanDropTo(body, deltaX, player)))
         {
             MoveTowards(player.position);
@@ -288,7 +297,7 @@ public abstract class AIBase : MonoBehaviour, Script.Enemy.IDodger
     // A dead player is deactivated, not destroyed, so null alone kept enemies attacking the body.
     private bool PlayerDetected()
     {
-        return player != null && player.gameObject.activeInHierarchy
+        return player != null && player.gameObject.activeInHierarchy && !Script.World.SafeZone.PlayerInside
             && (((Vector2)player.position - rigidbody2D.position).sqrMagnitude <= detectionRadius * detectionRadius || PlayerInReach() ||
                 moveSpeed > 0f && (Script.Enemy.EnemyBrain.Alerted(rigidbody2D.position) || Time.time < retreatUntil + Script.Enemy.EnemyBrain.ComeBackTime ||
                     Script.Enemy.EnemyBrain.SeesHealing(body.bounds.center, playerBody)));

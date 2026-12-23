@@ -66,6 +66,24 @@ namespace Script.PlayerAttack
         [SerializeField] private Color growingSlashColor = new Color(1f, 0.35f, 0.35f, 0.6f);
         private float nextGrowingSlashTime;
 
+        [Header("Learned moves (Moves, from scrolls)")]
+        [Tooltip("Rising Slash: hold down + slash on the ground")]
+        [SerializeField] private float risingSlashDamage = 1.5f;
+        [Tooltip("How high it leaps, in jumps")]
+        [SerializeField] private float risingSlashJump = 0.9f;
+        [Tooltip("How far above the player's centre the slash starts")]
+        [SerializeField] private float risingSlashOffset = 2.5f;
+        [Tooltip("Charged Slash: seconds the slash key is held")]
+        [SerializeField] private float chargeTime = 0.8f;
+        [SerializeField] private float chargedSlashDamage = 3f;
+        [SerializeField] private float chargedSlashScale = 1.8f;
+        [Tooltip("Ground Slam: down + heavy slash in the air, on the heavy slash's cooldown")]
+        [SerializeField] private float slamSpeed = 45f;
+        [SerializeField] private float slamScale = 1.5f;
+        private static readonly Color ChargeGlow = new Color(1f, 0.8f, 0.3f);
+        private float chargeFrom = -1f;
+        private SpriteRenderer look;
+
         private const int ComboSlashCount = 2;
 
         // For the HUD's skill slots: seconds left on the cooldown, and its full length.
@@ -77,6 +95,48 @@ namespace Script.PlayerAttack
         {
             animator = GetComponent<Animator>();
             movement = GetComponent<Script.Player.PlayerMovement>();
+            look = GetComponent<SpriteRenderer>();
+        }
+
+        // Charged Slash: the slash key kept down after a slash; let go once the glow is full.
+        private void Charge()
+        {
+            if (!Script.ManagerGame.Moves.Knows(Script.ManagerGame.MoveType.ChargedSlash)) return;
+            if (Script.ManagerGame.Keys.Down(Script.ManagerGame.Keys.Act.Slash)) chargeFrom = Time.time;
+            if (chargeFrom < 0f) return;
+
+            float charged = (Time.time - chargeFrom) / chargeTime;
+            if (Script.ManagerGame.Keys.Held(Script.ManagerGame.Keys.Act.Slash))
+            {
+                if (charged > 0.3f && look != null) look.color = Color.Lerp(Color.white, ChargeGlow, charged); // an ordinary click does not flash
+                return;
+            }
+
+            StopCharge();
+            if (charged >= 1f && !isAttacking && animator != null) StartCoroutine(AttackRoutine(chargedSlashDamage, scale: chargedSlashScale));
+        }
+
+        private void StopCharge()
+        {
+            if (chargeFrom < 0f) return;
+            chargeFrom = -1f;
+            if (look != null) look.color = Color.white;
+        }
+
+        // Ground Slam, when the floor is reached: a heavy slash to each side at once.
+        private void SlamStrike()
+        {
+            if (hitArea == null) return;
+            if (swordSound != null) swordSound.Play();
+            Script.player.CameraFollow.Shake(0.2f, 0.25f);
+            Vector3 front = transform.TransformPoint(hitArea.transform.localPosition);
+            Vector3 back = new Vector3(2f * transform.position.x - front.x, front.y, front.z);
+            foreach ((Vector3 at, Quaternion facing) in new[] { (front, transform.rotation), (back, transform.rotation * Quaternion.Euler(0f, 180f, 0f)) })
+            {
+                GameObject slash = Instantiate(hitArea, at, facing);
+                slash.transform.localScale *= Script.ManagerGame.Charms.SlashScale * slamScale;
+                if (slash.TryGetComponent(out TestProjectile projectile)) projectile.damage = Random.Range(MinDamage, MaxDamage) * skillDamageMultiplier;
+            }
         }
 
         private void Update()
@@ -84,8 +144,11 @@ namespace Script.PlayerAttack
             // Paused: clicks on the pause menu buttons must not swing the sword.
             if (comboRunning || Script.ManagerGame.PauseMenu.IsPaused || movement != null && movement.Rooted)
             {
+                StopCharge();
                 return;
             }
+
+            Charge();
 
             if (Script.ManagerGame.Keys.Down(Script.ManagerGame.Keys.Act.DoubleSlash) && !isAttacking && animator != null && Time.time >= nextDoubleSlashTime)
             {
@@ -99,13 +162,17 @@ namespace Script.PlayerAttack
             }
             else if (Script.ManagerGame.Keys.Down(Script.ManagerGame.Keys.Act.Slash) && !isAttacking && animator != null)
             {
-                bool down = movement != null && movement.IsAirborne && Script.ManagerGame.Keys.Held(Script.ManagerGame.Keys.Act.Down);
-                StartCoroutine(AttackRoutine(1f, false, down));
+                bool down = movement != null && Script.ManagerGame.Keys.Held(Script.ManagerGame.Keys.Act.Down);
+                if (down && !movement.IsAirborne && Script.ManagerGame.Moves.Knows(Script.ManagerGame.MoveType.RisingSlash) && movement.Rise(risingSlashJump))
+                    StartCoroutine(AttackRoutine(risingSlashDamage, aim: 1));
+                else StartCoroutine(AttackRoutine(1f, aim: down && movement.IsAirborne ? -1 : 0));
             }
             else if (Script.ManagerGame.Keys.Down(Script.ManagerGame.Keys.Act.HeavySlash) && !isAttacking && animator != null && Time.time >= nextSkillTime)
             {
                 nextSkillTime = Time.time + RightClickCooldown.total;
-                StartCoroutine(AttackRoutine(skillDamageMultiplier));
+                bool slam = movement != null && movement.IsAirborne && Script.ManagerGame.Keys.Held(Script.ManagerGame.Keys.Act.Down)
+                    && Script.ManagerGame.Moves.Knows(Script.ManagerGame.MoveType.GroundSlam) && movement.Slam(slamSpeed, SlamStrike);
+                if (!slam) StartCoroutine(AttackRoutine(skillDamageMultiplier));
             }
         }
 
@@ -142,7 +209,8 @@ namespace Script.PlayerAttack
             }
         }
 
-        private IEnumerator AttackRoutine(float damageMultiplier, bool growingSlash = false, bool downSlash = false)
+        // aim: 0 ahead, -1 down (the down slash), 1 up (Rising Slash).
+        private IEnumerator AttackRoutine(float damageMultiplier, bool growingSlash = false, int aim = 0, float scale = 1f)
         {
             isAttacking = true;
             animator.SetBool(AttackParameter, true);
@@ -155,8 +223,8 @@ namespace Script.PlayerAttack
                 swordSound.Play();
             }
 
-            StartCoroutine(SpawnHitAreaAfterDelay(damageMultiplier, growingSlash, downSlash));
-            if (!growingSlash && !downSlash) Script.Enemy.EnemyBrain.Swing(transform.position, Mathf.Sign(transform.right.x));
+            StartCoroutine(SpawnHitAreaAfterDelay(damageMultiplier, growingSlash, aim, scale));
+            if (!growingSlash && aim == 0) Script.Enemy.EnemyBrain.Swing(transform.position, Mathf.Sign(transform.right.x));
             Script.World.BreakableWall.Struck(transform.position, Mathf.Sign(transform.right.x));
             Script.World.PuzzleSwitch.Struck(transform.position, Mathf.Sign(transform.right.x));
             yield return StartCoroutine(WaitForAttackAnimation());
@@ -191,9 +259,9 @@ namespace Script.PlayerAttack
             }
         }
 
-        private IEnumerator SpawnHitAreaAfterDelay(float damageMultiplier, bool growingSlash, bool downSlash)
+        private IEnumerator SpawnHitAreaAfterDelay(float damageMultiplier, bool growingSlash, int aim, float scale)
         {
-            yield return new WaitForSeconds(downSlash ? downSlashDelay : hitDelay);
+            yield return new WaitForSeconds(aim != 0 ? downSlashDelay : hitDelay);
 
             if (hitArea == null)
             {
@@ -204,10 +272,10 @@ namespace Script.PlayerAttack
             // dropped it, so the slash started centred on the player and also hit enemies behind them.
             Vector3 spawnPosition = transform.TransformPoint(hitArea.transform.localPosition);
             Quaternion spawnRotation = transform.rotation;
-            if (downSlash)
+            if (aim != 0)
             {
-                spawnPosition = transform.position + Vector3.down * downSlashOffset;
-                spawnRotation = Quaternion.Euler(0f, 0f, -90f);
+                spawnPosition = transform.position + Vector3.up * (aim < 0 ? -downSlashOffset : risingSlashOffset);
+                spawnRotation = Quaternion.Euler(0f, 0f, 90f * aim);
             }
             GameObject hitAreaInstance = Instantiate(hitArea, spawnPosition, spawnRotation);
 
@@ -231,17 +299,18 @@ namespace Script.PlayerAttack
                 yield break;
             }
 
-            hitAreaInstance.transform.localScale *= Script.ManagerGame.Charms.SlashScale;
+            hitAreaInstance.transform.localScale *= Script.ManagerGame.Charms.SlashScale * scale;
             TestProjectile projectile = hitAreaInstance.GetComponent<TestProjectile>();
 
             if (projectile != null)
             {
                 projectile.damage = Random.Range(MinDamage, MaxDamage) * damageMultiplier;
-                if (downSlash) projectile.OnHit = movement.Bounce;
+                if (aim < 0) projectile.OnHit = movement.Bounce;
             }
 
             // Falls along with the player instead of flying ahead, so the bounce happens at the enemy, not far above it.
-            if (downSlash && hitAreaInstance.TryGetComponent(out SlashBlade blade)) blade.speed = movement.FallSpeed;
+            // Upward it must stay ahead of the leaping player.
+            if (aim != 0 && hitAreaInstance.TryGetComponent(out SlashBlade blade)) blade.speed = aim < 0 ? movement.FallSpeed : blade.speed + movement.RiseSpeed;
         }
 
         private bool IsPlayingAttackAnimation()

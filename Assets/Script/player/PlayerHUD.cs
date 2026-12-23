@@ -133,8 +133,9 @@ namespace Script.Player
 
         private void BuildSkillBar(Transform parent)
         {
-            RectTransform bar = RuntimeUI.CreateRect("Skills", parent, new Vector2(0f, 20f), new Vector2(460f, 150f));
-            Anchor(bar, new Vector2(0.5f, 0f), new Vector2(0f, 20f));
+            // Top right: along the bottom it hid the spike traps in the floor.
+            RectTransform bar = RuntimeUI.CreateRect("Skills", parent, Vector2.zero, new Vector2(430f, 100f));
+            Anchor(bar, Vector2.one, new Vector2(-16f, -16f));
 
             (Script.ManagerGame.Keys.Act key, string name, Func<(float, float)> cooldown, int unlockLevel)[] skills =
             {
@@ -147,7 +148,7 @@ namespace Script.Player
             slots = new Slot[skills.Length];
             for (int i = 0; i < skills.Length; i++)
             {
-                Transform panel = RuntimeUI.CreatePanel(bar, new Vector2(-165f + i * 110f, -15f), new Vector2(100f, 100f), Color.white).transform;
+                Transform panel = RuntimeUI.CreatePanel(bar, new Vector2(-165f + i * 110f, 0f), new Vector2(100f, 100f), Color.white).transform;
                 TextMeshProUGUI title = RuntimeUI.CreateLabel(panel, skills[i].name, new Vector2(0f, -12f), new Vector2(92f, 40f), 22f);
                 TextMeshProUGUI key = RuntimeUI.CreateLabel(panel, "", new Vector2(-12f, 26f), new Vector2(70f, 30f), 24f);
                 key.enableAutoSizing = true; // "L Shift" and the like
@@ -172,8 +173,10 @@ namespace Script.Player
 
         private void BuildItems(Transform parent)
         {
-            RectTransform panel = (RectTransform)RuntimeUI.CreatePanel(parent, new Vector2(16f, 16f), new Vector2(570f, 90f), RuntimeUI.PanelTint).transform;
-            Anchor(panel, Vector2.zero, new Vector2(16f, 16f)); // 570 wide: clears the skill bar even on 4:3
+            // Under the health and focus bars: along the bottom it hid the floor and its traps.
+            // 560 wide: ends before the message box in the middle of the screen.
+            RectTransform panel = (RectTransform)RuntimeUI.CreatePanel(parent, Vector2.zero, new Vector2(560f, 90f), RuntimeUI.PanelTint).transform;
+            Anchor(panel, new Vector2(0f, 1f), new Vector2(16f, -206f));
 
             RuntimeUI.CreateIcon(panel, RuntimeUI.CoinIcon, new Vector2(-245f, 0f), 52f);
             coinsLabel = RuntimeUI.CreateLabel(panel, "", new Vector2(-160f, 0f), new Vector2(110f, 60f), 36f);

@@ -71,7 +71,7 @@ namespace Script.World
                 yield return Warn(PounceColor, windup * Pace, new Vector3(1.15f, 0.75f, 1f));
                 airborne = true;
                 float gravity = -Physics2D.gravity.y * gravityScale;
-                rigidbody2D.linearVelocity = new Vector2((player.position.x - BodyX) / pounceTime, gravity * pounceTime / 2f);
+                rigidbody2D.linearVelocity = new Vector2((AimAhead(pounceTime) - BodyX) / pounceTime, gravity * pounceTime / 2f);
                 yield return new WaitForSeconds(pounceTime / 2f);
                 yield return Land();
             }

@@ -10,13 +10,15 @@ namespace Script.World
     // Kept after a checkpoint respawn like dead enemies, lost on Restart.
     public class WorldPickup : MonoBehaviour
     {
-        private enum Reward { DoubleJump, Dash, Coins, Charm, Heart, WallJump, Relic, Seal }
+        private enum Reward { DoubleJump, Dash, Coins, Charm, Heart, WallJump, Relic, Seal, Move }
 
         [SerializeField] private Reward reward;
         [Tooltip("Only for the Coins reward")]
         [SerializeField] private int coins = 200;
         [Tooltip("Only for the Charm reward")]
         [SerializeField] private CharmType charm;
+        [Tooltip("Only for the Move reward")]
+        [SerializeField] private MoveType move;
         [SerializeField] private float bobHeight = 0.25f;
 
         private string id;
@@ -33,6 +35,7 @@ namespace Script.World
             if (player != null) SetAbility(player, taken);
             if (taken) gameObject.SetActive(false);
             if (reward == Reward.Charm) GetComponentInChildren<SpriteRenderer>(true).sprite = RuntimeUI.CharmIcon(charm); // drawn by code, no file
+            if (reward == Reward.Move) GetComponentInChildren<SpriteRenderer>(true).sprite = RuntimeUI.ScrollIcon;
         }
 
         // A charm that was not placed in the scene: a boss leaves it where it fell (BossArena).
@@ -74,6 +77,7 @@ namespace Script.World
             SetAbility(other.gameObject, true);
             if (reward == Reward.Coins) Inventory.AddCoins(coins);
             if (reward == Reward.Charm) Charms.Find(charm);
+            if (reward == Reward.Move) Moves.Learn(move);
             if (reward == Reward.Heart)
             {
                 Inventory.AddHeart();
@@ -100,6 +104,7 @@ namespace Script.World
             Reward.WallJump => "Climbing Claws\n<size=60%>Push against a wall to cling to it, then jump</size>",
             Reward.Charm => Charms.All[(int)charm].Name + "\n<size=60%>" + Charms.All[(int)charm].Description + ". " + Keys.Name(Keys.Act.Charms) + ": choose charms</size>",
             Reward.Heart => "Heart\n<size=60%>+" + Inventory.HealthPerHeart + " max HP</size>",
+            Reward.Move => Moves.Names[(int)move] + "\n<size=60%>" + Moves.How(move) + "</size>",
             Reward.Relic => "Old Relic\n<size=60%>The Brown Rat in the village pays for these</size>",
             Reward.Seal => gameObject.name.Replace("Seal - ", "Seal of ") + "\n<size=60%>" + Quests.SealsFound + " / " + Quests.SealCount + " seals. The Sealed Gate waits in the first cave</size>",
             _ => "+" + coins * Pacts.CoinScale + " coins"

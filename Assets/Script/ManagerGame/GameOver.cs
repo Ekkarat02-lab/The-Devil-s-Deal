@@ -64,6 +64,7 @@ namespace Script.ManagerGame
             }
 
             List<int> numbers = new List<int>(Checkpoint.Reached);
+            numbers.Remove(Checkpoint.BossDoor); // no flag in the scene and no number to show: Restart goes there
             Vector2 rowCentre = ((RectTransform)checkpointTemplate.transform).anchoredPosition;
 
             for (int i = 0; i < numbers.Count; i++)

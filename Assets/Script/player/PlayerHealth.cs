@@ -175,7 +175,7 @@ namespace Script.Player
         private void HitByEnemy(Transform source)
         {
             // During a cutscene the player can't move, so nothing may hurt them either.
-            if (Time.time < nextContactDamageTime || currentHealth <= 0 || Script.World.Cutscene.Playing)
+            if (Time.time < nextContactDamageTime || currentHealth <= 0 || Script.World.Cutscene.Playing || Script.World.SafeZone.PlayerInside)
             {
                 return;
             }
@@ -198,7 +198,7 @@ namespace Script.Player
         // Called by PlayerMovement when a landing is higher than its safe fall height.
         public void TakeFallDamage(float damage)
         {
-            if (currentHealth <= 0)
+            if (currentHealth <= 0 || Script.World.SafeZone.PlayerInside)
             {
                 return;
             }

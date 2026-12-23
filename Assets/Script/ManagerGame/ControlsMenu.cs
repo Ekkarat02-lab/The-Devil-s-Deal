@@ -7,6 +7,7 @@ namespace Script.ManagerGame
 {
     // Every key of the game on one screen, opened from the Main Menu and from the pause menu.
     // Click a key, then press the new one (Esc cancels); a key taken by another action swaps with it. Saved at once.
+    // The Settings screen of the Main Menu and the pause menu: volume, language and the keys.
     public class ControlsMenu : MonoBehaviour
     {
         private static readonly (Keys.Act Act, string Action)[] Fight =
@@ -15,6 +16,7 @@ namespace Script.ManagerGame
             (Keys.Act.Right, "Move right"),
             (Keys.Act.Jump, "Jump. Hold it to jump higher"),
             (Keys.Act.Dash, "Dash"),
+            (Keys.Act.AirDash, "In the air: dash forward"),
             (Keys.Act.Slash, "Slash"),
             (Keys.Act.Down, "Hold + Slash in the air: slash down"),
             (Keys.Act.HeavySlash, "Heavy slash"),
@@ -34,12 +36,14 @@ namespace Script.ManagerGame
             (Keys.Act.Journal, "Enemy journal"),
         };
 
+        private const float RowStep = 54f; // 10 rows end above the note
         private static readonly Color KeyColor = Color.white;
         private static readonly Color WaitingColor = new Color(1f, 0.8f, 0.35f);
 
         private static string ItemText(ItemType item) => Inventory.Items[(int)item].Name + ": " + Inventory.Items[(int)item].Description;
 
         private GameObject panel;
+        private Slider volume;
         private readonly TextMeshProUGUI[] keyLabels = new TextMeshProUGUI[System.Enum.GetValues(typeof(Keys.Act)).Length];
         private readonly Image[] keyCells = new Image[System.Enum.GetValues(typeof(Keys.Act)).Length];
         private int waiting = -1;           // the action waiting for its new key
@@ -55,11 +59,12 @@ namespace Script.ManagerGame
             panel = backdrop.gameObject;
 
             RuntimeUI.CreatePanel(panel.transform, Vector2.zero, new Vector2(1500f, 860f), RuntimeUI.PanelTint);
-            RuntimeUI.CreateLabel(panel.transform, "Controls", new Vector2(0f, 360f), new Vector2(600f, 100f), 64f)
+            RuntimeUI.CreateLabel(panel.transform, "Settings", new Vector2(0f, 360f), new Vector2(600f, 100f), 64f)
                 .fontStyle = FontStyles.Bold;
+            volume = RuntimeUI.CreateVolumeSlider(panel.transform, new Vector2(500f, 345f), new Vector2(400f, 30f));
             CreateColumn(Fight, -365f);
             CreateColumn(Other, 365f);
-            CreateRow(null, "Esc", "Pause. Always Esc", 365f, 265f - Other.Length * 60f);
+            CreateRow(null, "Esc", "Pause. Always Esc", 365f, 265f - Other.Length * RowStep);
             RuntimeUI.CreateLabel(panel.transform, "Click a key, then press the new one (Esc cancels)\n<size=80%>In World, double jump, dash and climbing walls have to be found first</size>",
                 new Vector2(0f, -278f), new Vector2(1400f, 70f), 27f);
             RuntimeUI.CreateButton(panel.transform, "Back", new Vector2(-480f, -355f), new Vector2(400f, 80f), () =>
@@ -84,7 +89,7 @@ namespace Script.ManagerGame
 
         private void CreateColumn((Keys.Act Act, string Action)[] rows, float x)
         {
-            for (int i = 0; i < rows.Length; i++) CreateRow(rows[i].Act, null, rows[i].Action, x, 265f - i * 60f); // 9 rows end above the note
+            for (int i = 0; i < rows.Length; i++) CreateRow(rows[i].Act, null, rows[i].Action, x, 265f - i * RowStep);
         }
 
         // A key cell (a button, unless it is fixed) and what it does.
@@ -94,15 +99,15 @@ namespace Script.ManagerGame
             if (act.HasValue)
             {
                 int index = (int)act.Value;
-                Button button = RuntimeUI.CreateButton(panel.transform, "", new Vector2(x - 235f, y), new Vector2(230f, 54f), () => Listen(index));
+                Button button = RuntimeUI.CreateButton(panel.transform, "", new Vector2(x - 235f, y), new Vector2(230f, 48f), () => Listen(index));
                 cell = button.GetComponent<Image>();
                 keyLabels[index] = button.GetComponentInChildren<TextMeshProUGUI>();
                 keyCells[index] = cell;
             }
             else
             {
-                cell = RuntimeUI.CreatePanel(panel.transform, new Vector2(x - 235f, y), new Vector2(230f, 54f), KeyColor);
-                TextMeshProUGUI label = RuntimeUI.CreateLabel(cell.transform, fixedKey, Vector2.zero, new Vector2(220f, 50f), 28f);
+                cell = RuntimeUI.CreatePanel(panel.transform, new Vector2(x - 235f, y), new Vector2(230f, 48f), KeyColor);
+                TextMeshProUGUI label = RuntimeUI.CreateLabel(cell.transform, fixedKey, Vector2.zero, new Vector2(220f, 46f), 28f);
                 label.color = RuntimeUI.DarkText;
                 label.fontStyle = FontStyles.Bold;
             }
@@ -163,6 +168,7 @@ namespace Script.ManagerGame
         public void Open()
         {
             Refresh();
+            volume.SetValueWithoutNotify(GameSettings.Volume); // the pause menu has a slider of its own
             panel.SetActive(true);
         }
 

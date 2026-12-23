@@ -564,6 +564,7 @@ MonoBehaviour:
   reward: 2
   coins: 400
   charm: 0
+  move: 0
   bobHeight: 0.25
 --- !u!1 &146772959575686049
 GameObject:
@@ -1805,6 +1806,7 @@ MonoBehaviour:
   reward: 6
   coins: 0
   charm: 0
+  move: 0
   bobHeight: 0.25
 --- !u!1 &464625047457985879
 GameObject:
@@ -3557,6 +3559,7 @@ MonoBehaviour:
   reward: 4
   coins: 0
   charm: 0
+  move: 0
   bobHeight: 0.25
 --- !u!1 &1046027941297181216
 GameObject:
@@ -6559,6 +6562,7 @@ MonoBehaviour:
   reward: 6
   coins: 0
   charm: 0
+  move: 0
   bobHeight: 0.25
 --- !u!1 &2309567589909721813
 GameObject:
@@ -7667,6 +7671,7 @@ MonoBehaviour:
   reward: 2
   coins: 400
   charm: 0
+  move: 0
   bobHeight: 0.25
 --- !u!1 &2844335997512110144
 GameObject:
@@ -8315,6 +8320,7 @@ MonoBehaviour:
   reward: 4
   coins: 0
   charm: 0
+  move: 0
   bobHeight: 0.25
 --- !u!1 &3106613419464955361
 GameObject:
@@ -12114,6 +12120,7 @@ MonoBehaviour:
   reward: 2
   coins: 400
   charm: 0
+  move: 0
   bobHeight: 0.25
 --- !u!1 &4284882919356759870
 GameObject:
@@ -13606,6 +13613,7 @@ MonoBehaviour:
     - Cliff's Edge
     - Bell Shaft
     - Penitent's Climb
+    - Descent 10
     health: {x: 1.8, y: 2.6}
     damage: {x: 1.8, y: 2.4}
   - name: 7 Depths
@@ -17953,6 +17961,7 @@ MonoBehaviour:
   reward: 4
   coins: 0
   charm: 0
+  move: 0
   bobHeight: 0.25
 --- !u!1 &6169772482135963006
 GameObject:
@@ -20234,6 +20243,7 @@ MonoBehaviour:
   reward: 6
   coins: 0
   charm: 0
+  move: 0
   bobHeight: 0.25
 --- !u!1 &6808600102976886629
 GameObject:
@@ -20422,6 +20432,7 @@ MonoBehaviour:
   reward: 6
   coins: 0
   charm: 0
+  move: 0
   bobHeight: 0.25
 --- !u!1 &6907096335350342530
 GameObject:
@@ -24014,6 +24025,7 @@ MonoBehaviour:
   reward: 5
   coins: 0
   charm: 0
+  move: 0
   bobHeight: 0.25
 --- !u!1 &8155985016877945392
 GameObject:
@@ -25214,6 +25226,7 @@ MonoBehaviour:
   reward: 2
   coins: 500
   charm: 0
+  move: 0
   bobHeight: 0.25
 --- !u!1 &8757050746222192149
 GameObject:
@@ -25718,6 +25731,7 @@ MonoBehaviour:
   reward: 6
   coins: 0
   charm: 0
+  move: 0
   bobHeight: 0.25
 --- !u!1 &9063689316066502417
 GameObject:

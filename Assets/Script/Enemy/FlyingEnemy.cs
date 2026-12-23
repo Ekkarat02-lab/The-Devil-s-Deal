@@ -42,7 +42,15 @@ namespace Script.Enemy
             bool called = target != null && target.gameObject.activeInHierarchy && EnemyBrain.Alerted(body.position);
             bool healing = EnemyBrain.SeesHealing(body.position, target);
             float reach = healing ? leash * 1.5f : leash;
-            if ((called || healing || EnemySight.Sees(body.position, target, sightRadius)) && Vector2.Distance(target.bounds.center, home) <= reach) goal = target.bounds.center;
+            if ((called || healing || EnemySight.Sees(body.position, target, sightRadius)) && Vector2.Distance(target.bounds.center, home) <= reach)
+            {
+                goal = target.bounds.center;
+                // Another enemy is already at the player on this side: over their head to the other side first.
+                float side = Mathf.Sign(body.position.x - goal.x);
+                if (!healing && EnemyBrain.ShouldFlank(this, side)) goal += new Vector2(-side * 4f, 3.5f);
+                EnemyBrain.Engage(this, side);
+            }
+            if (Script.World.CameraRoom.DoorAhead(body.position, goal.x - body.position.x)) goal.x = body.position.x; // not up to a doorway
             float pace = healing ? EnemyBrain.HealRush : 1f;
 
             // Slows down over the last unit, or it would shake around its home.

@@ -124,10 +124,10 @@ namespace Script.World
             FacePlayer();
             yield return Warn(LeapColor, windup * Pace, new Vector3(1.1f, 0.8f, 1f));
 
-            // Lands where the player stood when it took off: moving away is enough to dodge.
+            // Lands where the player stood when it took off, or ahead of one who always runs on (AimAhead).
             airborne = true;
             float gravity = -Physics2D.gravity.y * gravityScale;
-            rigidbody2D.linearVelocity = new Vector2((player.position.x - BodyX) / leapTime, gravity * leapTime / 2f);
+            rigidbody2D.linearVelocity = new Vector2((AimAhead(leapTime) - BodyX) / leapTime, gravity * leapTime / 2f);
             yield return new WaitForSeconds(leapTime / 2f); // on the way up it still touches the floor it left
             float giveUpAt = Time.time + 3f;
             while (!rigidbody2D.IsTouching(floorFilter) && Time.time < giveUpAt)

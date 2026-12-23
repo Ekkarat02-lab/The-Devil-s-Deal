@@ -103,6 +103,7 @@ Move left => เดินซ้าย
 Move right => เดินขวา
 Jump. Hold it to jump higher => กระโดด กดค้างเพื่อกระโดดสูงขึ้น
 Dash => พุ่งตัว
+In the air: dash forward => กลางอากาศ: พุ่งไปข้างหน้า
 Slash => ฟัน
 Hold + Slash in the air: slash down => กดค้าง + ฟัน กลางอากาศ: ฟันลง
 Heavy slash, from level 2 => ฟันหนัก ปลดล็อกที่ Lv 2
@@ -114,6 +115,7 @@ Shop => ร้านค้า
 Map and travel, only in World => แผนที่และการเดินทาง ใช้ได้ในโลกเท่านั้น
 Enemy journal => สมุดบันทึกศัตรู
 Controls => ปุ่มควบคุม
+Settings => ตั้งค่า
 Pause. Always Esc => หยุดชั่วคราว ใช้ Esc เสมอ
 Click a key, then press the new one (Esc cancels)\n<size=80%>In World, double jump, dash and climbing walls have to be found first</size> => คลิกที่ปุ่ม แล้วกดปุ่มใหม่ (Esc เพื่อยกเลิก)\n<size=80%>ในโลก ต้องค้นพบ กระโดดสองชั้น พุ่งตัว และการปีนกำแพง ก่อนจึงจะใช้ได้</size>
 Reset keys => รีเซ็ตปุ่ม
@@ -457,3 +459,12 @@ Gift: Heart, +{0} max HP => ของขวัญ: หัวใจ, +{0} HP ส�
 Ink binds harder than chains. Remember that at the altars. => หมึกผูกมัดแน่นกว่าโซ่ตรวน จำไว้ให้ดีเมื่ออยู่หน้าแท่นบูชา
 The Broodmother nests beyond this gallery. Rest here first. => แม่แมงมุมทำรังอยู่เลยระเบียงนี้ไป พักที่นี่ก่อนเถิด
 Mother says I may not chase rats any more. => แม่บอกว่าห้ามข้าไล่หนูอีกแล้ว
+Rising Slash => ฟันทะยาน
+Charged Slash => ฟันชาร์จ
+Ground Slam => ทุ่มกระแทกพื้น
+Hold {0} and press {1} on the ground: a leaping cut upward => กด {0} ค้างแล้วกด {1} ขณะยืนบนพื้น: กระโดดฟันขึ้นด้านบน
+Keep {0} held until you glow, then let go: a huge slash => กด {0} ค้างจนตัวเรืองแสงแล้วปล่อย: ฟันครั้งใหญ่
+In the air, hold {0} and press {1}: drop and strike both sides => ขณะอยู่กลางอากาศ กด {0} ค้างแล้วกด {1}: ทิ้งตัวลงกระแทกและฟันสองด้าน
+Safe zone\n<size=60%>{0}: shop and upgrades</size> => เขตปลอดภัย\n<size=60%>{0}: ร้านค้าและอัปเกรด</size>
+<size=60%>The shop opens only in a safe zone, at a checkpoint flag</size> => <size=60%>ร้านค้าเปิดได้เฉพาะในเขตปลอดภัยที่ธงเช็กพอยต์</size>
+Shop: at a checkpoint flag => ร้านค้า: ที่ธงเช็กพอยต์

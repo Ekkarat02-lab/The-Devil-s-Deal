@@ -48,7 +48,7 @@ namespace Script.Enemy
         }
 
         public static bool Alerted(Vector2 position) =>
-            Time.time < alertUntil && (position - alertAt).sqrMagnitude <= AlertRadius * AlertRadius;
+            Time.time < alertUntil && !Script.World.SafeZone.PlayerInside && (position - alertAt).sqrMagnitude <= AlertRadius * AlertRadius;
 
         // ---- Seeing a slash coming: enemies right in front of the player may jump back, now and then.
         private const float DodgeChance = 0.3f, DodgeCooldown = 1.5f;
@@ -80,9 +80,39 @@ namespace Script.Enemy
             }
         }
 
+        // ---- Coming from both sides: every enemy that is after the player says from which side (-1 left of them, 1 right).
+        // A flyer with another enemy already on its side, and nobody on the other, goes round to the player's back.
+        private const float EngagedTime = 1.5f; // slimes only say so once a hop
+        private static readonly Dictionary<Object, (float side, float until, int order)> engaged = new Dictionary<Object, (float, float, int)>();
+        private static int engagedCount;
+
+        public static void Engage(Object who, float side)
+        {
+            int order = engaged.TryGetValue(who, out (float side, float until, int order) old) ? old.order : engagedCount++;
+            engaged[who] = (Mathf.Sign(side), Time.time + EngagedTime, order);
+        }
+
+        // Of several on one side only the one that came first stays: otherwise they would all swap sides together.
+        public static bool ShouldFlank(Object me, float side)
+        {
+            int mine = engaged.TryGetValue(me, out (float side, float until, int order) own) ? own.order : int.MaxValue;
+            bool ahead = false;
+            foreach (KeyValuePair<Object, (float side, float until, int order)> other in engaged)
+            {
+                if (other.Key == me || other.Key == null || Time.time >= other.Value.until) continue; // null: it died
+                if (other.Value.side != Mathf.Sign(side)) return false; // the other side is taken
+                if (other.Value.order < mine) ahead = true;
+            }
+            return ahead;
+        }
+
+        // ---- Walkers that lose the player go to where they last saw them and wait there, before they patrol again.
+        public const float SearchTime = 3f;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnPlay()
         {
+            engaged.Clear();
             nextDodge.Clear();
             alertUntil = float.NegativeInfinity;
         }

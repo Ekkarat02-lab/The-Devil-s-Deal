@@ -25,6 +25,8 @@ public class MonsterMovement : MonoBehaviour, Script.Enemy.IDodger
     private int patrolDirection = 1;
     private bool retreated;
     private float retreatUntil;
+    private float lastSeenX;
+    private float searchUntil;
 
     // Ranged enemies use AIBase. This component remains for simple patrol enemies.
     // OnEnable, not Awake: ticking it on later made it run without its references and fight AIBase for control.
@@ -57,11 +59,21 @@ public class MonsterMovement : MonoBehaviour, Script.Enemy.IDodger
 
         FindPlayerIfNeeded();
 
-        if (player != null && player.gameObject.activeInHierarchy && (((Vector2)player.position - rigidbody2D.position).sqrMagnitude <= detectionRadius * detectionRadius ||
+        if (player != null && player.gameObject.activeInHierarchy && !Script.World.SafeZone.PlayerInside && (((Vector2)player.position - rigidbody2D.position).sqrMagnitude <= detectionRadius * detectionRadius ||
             Script.Enemy.EnemyBrain.Alerted(rigidbody2D.position) || Time.time < retreatUntil + Script.Enemy.EnemyBrain.ComeBackTime ||
             Script.Enemy.EnemyBrain.SeesHealing(body.bounds.center, playerBody)))
         {
+            lastSeenX = player.position.x;
+            searchUntil = Time.time + Script.Enemy.EnemyBrain.SearchTime;
+            Script.Enemy.EnemyBrain.Engage(this, rigidbody2D.position.x - lastSeenX);
             ChasePlayer();
+        }
+        else if (Time.time < searchUntil)
+        {
+            // Lost them: to where they were last seen, and wait there a moment.
+            float toSpot = lastSeenX - rigidbody2D.position.x;
+            if (Mathf.Abs(toSpot) <= stopDistance || LedgeCheck.Blocked(body, toSpot, groundLayers)) StopMoving();
+            else Move(Mathf.Sign(toSpot));
         }
         else
         {
@@ -99,7 +111,9 @@ public class MonsterMovement : MonoBehaviour, Script.Enemy.IDodger
         }
 
         // Player is past the edge: wait at the ledge, facing them, unless they are below with floor to land on.
-        if (LedgeCheck.AtLedge(body, deltaX, groundLayers) && !Script.Enemy.EnemyBrain.CanDropTo(body, deltaX, player))
+        // Nor up to a doorway (CameraRoom.DoorAhead).
+        if (Script.World.CameraRoom.DoorAhead(body.bounds.center, deltaX) ||
+            LedgeCheck.AtLedge(body, deltaX, groundLayers) && !Script.Enemy.EnemyBrain.CanDropTo(body, deltaX, player))
         {
             StopMoving();
             Face(deltaX);

@@ -70,11 +70,20 @@ namespace Script.World
         private class Memory
         {
             public int[] uses, hits;
+            public int[,] usesWhen, hitsWhen; // the same, apart for each way of playing (Habit)
+            public float lead = 0.5f;         // how far ahead of a running player it aims: 0 at them, 1 where they would be
         }
 
         private static readonly Dictionary<string, Memory> memories = new Dictionary<string, Memory>();
         private Memory memory;
         private float playerDistance; // about the last few seconds
+        private float playerInAir;    // share of the last few seconds the player spent off the floor
+        private Script.Player.PlayerMovement playerMoves;
+
+        private const float JumpyShare = 0.4f;
+        // How the player is playing right now, as a number 0..3: jumping a lot or not, keeping away or not. A move that
+        // keeps hitting a jumper gets picked against a jumper, without anyone telling the boss which move that is.
+        private int Habit => (playerInAir > JumpyShare ? 1 : 0) + (playerDistance > FarDistance ? 2 : 0);
 
         private const float FarDistance = 8f;
         private const float FarBonus = 2f, HealingBonus = 3f;
@@ -120,11 +129,12 @@ namespace Script.World
             player = target;
             room = arena;
             playerBody = target.GetComponents<Collider2D>();
+            playerMoves = target.GetComponent<Script.Player.PlayerMovement>();
             lastHealth = Health;
             playerDistance = Mathf.Abs(target.position.x - BodyX);
             if (!memories.TryGetValue(Title, out memory))
             {
-                memory = new Memory { uses = new int[Moves.Length], hits = new int[Moves.Length] };
+                memory = new Memory { uses = new int[Moves.Length], hits = new int[Moves.Length], usesWhen = new int[4, Moves.Length], hitsWhen = new int[4, Moves.Length] };
                 memories[Title] = memory;
             }
             if (damage.healthBar != null) damage.healthBar.SetActive(false);
@@ -142,6 +152,27 @@ namespace Script.World
             }
             lastHealth = Health;
             if (PlayerAlive) playerDistance = Mathf.Lerp(playerDistance, Mathf.Abs(player.position.x - BodyX), Time.deltaTime / 3f);
+            if (PlayerAlive && playerMoves != null) playerInAir = Mathf.Lerp(playerInAir, playerMoves.IsAirborne ? 1f : 0f, Time.deltaTime / 3f);
+        }
+
+        // For a jump that takes `seconds` to land: aims ahead of a player who is running, by as much as that has
+        // worked before. It learns from every jump: a player who keeps running gets cut off, one who stops or turns
+        // back is aimed at where they stand again.
+        protected float AimAhead(float seconds)
+        {
+            float now = player.position.x;
+            Rigidbody2D runner = player.GetComponent<Rigidbody2D>();
+            float ahead = Mathf.Clamp(now + (runner != null ? runner.linearVelocity.x * seconds : 0f), room.min.x, room.max.x);
+            if (Mathf.Abs(ahead - now) >= 1f) StartCoroutine(Judge(now, ahead, seconds));
+            return Mathf.Lerp(now, ahead, memory.lead);
+        }
+
+        private IEnumerator Judge(float was, float ahead, float seconds)
+        {
+            yield return new WaitForSeconds(seconds);
+            if (!PlayerAlive) yield break;
+            bool ranOn = Mathf.Abs(player.position.x - ahead) < Mathf.Abs(player.position.x - was);
+            memory.lead = Mathf.Clamp01(memory.lead + (ranOn ? 0.2f : -0.2f));
         }
 
         private void FixedUpdate()
@@ -240,20 +271,26 @@ namespace Script.World
                     yield return Roar();
                 }
 
-                int move = ChooseMove();
+                int move = ChooseMove(), habit = Habit;
                 recentMoves.Enqueue(move);
                 if (recentMoves.Count > Moves.Length / 2) recentMoves.Dequeue();
                 int healthBefore = Script.Player.PlayerHealth.instance != null ? Script.Player.PlayerHealth.instance.CurrentHealth : 0;
                 yield return Moves[move]();
                 memory.uses[move]++;
-                if (Script.Player.PlayerHealth.instance != null && Script.Player.PlayerHealth.instance.CurrentHealth < healthBefore) memory.hits[move]++;
+                memory.usesWhen[habit, move]++;
+                if (Script.Player.PlayerHealth.instance != null && Script.Player.PlayerHealth.instance.CurrentHealth < healthBefore)
+                {
+                    memory.hits[move]++;
+                    memory.hitsWhen[habit, move]++;
+                }
 
                 // A player who starts to heal gets no rest.
                 for (float t = 0f; t < recovery * Pace && !EnemyBrain.PlayerHealing; t += Time.deltaTime) yield return null;
             }
         }
 
-        // Still a random pick, never one of the last few, but weighted: moves that hurt the player more often, ranged ones
+        // Still a random pick, never one of the last few, but weighted: moves that hurt the player more often (most of all
+        // while they played the way they play now), ranged ones
         // against a player who keeps away, close ones against a player who is healing.
         private int ChooseMove()
         {
@@ -263,6 +300,8 @@ namespace Script.World
             {
                 if (recentMoves.Contains(i)) continue;
                 float hitRate = (memory.hits[i] + 1f) / (memory.uses[i] + 2f); // a move never tried counts as half
+                // Against the way the player plays now: starts from the move's overall rate and moves off it with every use.
+                hitRate = (memory.hitsWhen[Habit, i] + 2f * hitRate) / (memory.usesWhen[Habit, i] + 2f);
                 weights[i] = 0.5f + 2f * hitRate;
                 if (IsRanged(i) && playerDistance > FarDistance) weights[i] *= FarBonus;
                 if (!IsRanged(i) && EnemyBrain.PlayerHealing) weights[i] *= HealingBonus;

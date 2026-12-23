@@ -223,6 +223,25 @@ namespace Script.ManagerGame
             _ => clover != null ? clover : clover = PixelSprite(CloverRows, 0f),
         };
 
+        // A move's scroll in the world (WorldPickup).
+        private static readonly string[] ScrollRows =
+        {
+            "............",
+            ".oooooooooo.",
+            "occcccccccco",
+            ".oooooooooo.",
+            "..ollllllo..",
+            "..olorrolo..",
+            "..ollrrllo..",
+            "..olorrolo..",
+            "..ollllllo..",
+            ".oooooooooo.",
+            "occcccccccco",
+            ".oooooooooo.",
+        };
+        private static Sprite scroll;
+        public static Sprite ScrollIcon => scroll != null ? scroll : scroll = PixelSprite(ScrollRows, 0f);
+
         public static Sprite CharmIcon(CharmType charm) => charm switch
         {
             CharmType.LongBlade => UpgradeIcon(UpgradeType.Damage),

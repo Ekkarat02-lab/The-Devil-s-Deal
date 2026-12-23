@@ -50,6 +50,10 @@ public static class LedgeCheck
             return false;
         }
 
+        if (Script.World.SafeZone.Blocks(body.bounds, directionX)) return true;
+        // Bosses charge the whole arena, whose doors are shut during the fight.
+        if (Script.World.CameraRoom.DoorAhead(body.bounds.center, directionX) && !body.TryGetComponent(out Script.World.Boss _)) return true;
+
         ContactFilter2D filter = new ContactFilter2D { useTriggers = false };
         filter.SetLayerMask(ground | 1 << 7); // Enemies: two that met kept pushing each other for good
         body.attachedRigidbody.GetContacts(filter, contacts);

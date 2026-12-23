@@ -66,11 +66,10 @@ namespace Script.ManagerGame
             RuntimeUI.CreateButton(mainmenu.transform, "Boss Fight", new Vector2(x - side, top - (WorldSave.Exists ? 2f : 1f) * row), continueButtonSize, bossSetup.Open);
 
             ControlsMenu controls = gameObject.AddComponent<ControlsMenu>();
-            RuntimeUI.CreateButton(mainmenu.transform, "Controls", new Vector2(x - side, -230f), continueButtonSize, controls.Open);
+            RuntimeUI.CreateButton(mainmenu.transform, "Settings", new Vector2(x - side, -230f), continueButtonSize, controls.Open); // volume, language and keys
             JournalMenu journal = gameObject.AddComponent<JournalMenu>();
             RuntimeUI.CreateButton(mainmenu.transform, "Enemy Journal", new Vector2(x + side, -230f), continueButtonSize, journal.Open);
-            RuntimeUI.CreateVolumeSlider(mainmenu.transform, new Vector2(x, -315f), volumeSliderSize);
-            RuntimeUI.CreateButton(mainmenu.transform, "Quit", new Vector2(x, -395f), continueButtonSize, QuitGame);
+            RuntimeUI.CreateButton(mainmenu.transform, "Quit", new Vector2(x, -325f), continueButtonSize, QuitGame);
 
             Transform canvas = mainmenu.GetComponentInParent<Canvas>().rootCanvas.transform; // last: drawn over the rest
             levels.Build(canvas, level => setup.Open("Level " + level, () => ExperienceManager.PlayLevel(level)));

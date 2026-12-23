@@ -28,6 +28,29 @@ namespace Script.World
         private bool started;
         private Vector2 bossSpot;
 
+        // For a death in the fight: the last safe floor the player stood on outside the boss room.
+        private Rect room;
+        private Vector3 entrance;
+        private bool hasEntrance, diedHere;
+
+        private void Start()
+        {
+            Bounds own = GetComponent<Collider2D>().bounds;
+            room = new Rect(own.min, own.size);
+            foreach (CameraRoom each in CameraRoom.All) if (each.Area.Contains(own.center)) room = each.Area;
+        }
+
+        private void FixedUpdate()
+        {
+            PlayerHealth player = PlayerHealth.instance;
+            if (started || player == null || room.Contains(player.transform.position)) return;
+            if (player.TryGetComponent(out Script.player.CharacterController2D body) && body.IsGrounded() && !Hazards.IsUnsafe(player.transform.position))
+            {
+                entrance = player.transform.position;
+                hasEntrance = true;
+            }
+        }
+
         private void Awake()
         {
             bossSpot = GetComponent<Collider2D>().bounds.center;
@@ -67,6 +90,15 @@ namespace Script.World
             if (boss != null)
             {
                 bossSpot = boss.GetComponent<Collider2D>().bounds.center;
+
+                // Killed in the fight: the save now starts at the boss room's entrance, also after the Main Menu or quitting.
+                if (started && !diedHere && hasEntrance && PlayerHealth.instance != null && PlayerHealth.instance.IsDead
+                    && WorldSave.IsWorld(gameObject.scene.name))
+                {
+                    diedHere = true;
+                    Checkpoint.SetBossDoor(entrance);
+                    WorldSave.Save();
+                }
                 return;
             }
 

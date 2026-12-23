@@ -59,13 +59,20 @@ namespace Script.Enemy
         private void Hop()
         {
             nextHop = Time.time + rest;
-            float direction;
+            float direction, pace = 1f;
             bool called = target != null && target.gameObject.activeInHierarchy &&
                 (EnemyBrain.Alerted(transform.position) || EnemyBrain.SeesHealing((Vector2)transform.position + Vector2.up, target));
             if (called || EnemySight.Sees((Vector2)transform.position + Vector2.up, target, sightRadius))
             {
-                direction = Mathf.Sign(target.bounds.center.x - transform.position.x);
-                if (!CanLand(direction)) direction = 0f; // still hops, to show that it has seen the player
+                // Lands on the player, or where they will be if they keep running: the hop used to be one fixed length,
+                // and sailed over a player who stood close. More of the lead the better the player does.
+                float air = 2f * hopStrength / (-Physics2D.gravity.y * body.gravityScale);
+                float aimX = target.bounds.center.x;
+                if (target.attachedRigidbody != null) aimX += target.attachedRigidbody.linearVelocity.x * air * 0.5f * EnemyBrain.Skill;
+                direction = Mathf.Sign(aimX - transform.position.x);
+                pace = Mathf.Clamp(Mathf.Abs(aimX - transform.position.x) / (air * hopSpeed), 0.4f, 1.3f);
+                if (!CanLand(direction, pace) && !CanLand(direction, pace = 0.4f)) direction = 0f; // still hops, to show that it has seen the player
+                EnemyBrain.Engage(this, -Mathf.Sign(target.bounds.center.x - transform.position.x));
             }
             else
             {
@@ -73,7 +80,7 @@ namespace Script.Enemy
                 if (!CanLand(direction)) direction = -direction;
                 if (!CanLand(direction)) return;
             }
-            body.linearVelocity = new Vector2(direction * hopSpeed, hopStrength);
+            body.linearVelocity = new Vector2(direction * hopSpeed * pace, hopStrength);
         }
 
         // A short hop back from a slash.
@@ -94,13 +101,14 @@ namespace Script.Enemy
             EnemyFx.Burst(GetComponentInChildren<SpriteRenderer>(), new Vector2(own.center.x, own.min.y), EnemyFx.Dust, count, speed, 0.4f, 1f);
         }
 
-        private bool CanLand(float direction)
+        private bool CanLand(float direction, float pace = 1f)
         {
-            float reach = hopSpeed * 2f * hopStrength / (-Physics2D.gravity.y * body.gravityScale);
+            float reach = hopSpeed * pace * 2f * hopStrength / (-Physics2D.gravity.y * body.gravityScale);
             Vector2 from = (Vector2)transform.position + Vector2.up;
             Vector2 landing = from + Vector2.right * (direction * reach);
             // Pushed outside the leash by another enemy, it may still hop back.
-            return Mathf.Abs(landing.x - homeX) <= Mathf.Max(leash, Mathf.Abs(from.x - homeX)) &&
+            return Mathf.Abs(landing.x - homeX) <= Mathf.Max(leash, Mathf.Abs(from.x - homeX)) && !Script.World.SafeZone.Covers(landing) &&
+                !Script.World.CameraRoom.DoorAhead(from, direction, reach) &&
                 !EnemySight.Blocked(from, Vector2.right * direction, reach + 1.5f, target) &&
                 EnemySight.Blocked(landing, Vector2.down, 2f, target);
         }
