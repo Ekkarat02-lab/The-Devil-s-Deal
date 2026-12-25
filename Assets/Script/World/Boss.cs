@@ -268,6 +268,7 @@ namespace Script.World
                 if (!phaseTwo && damage.health <= damage.maxhealth * phaseTwoHealth)
                 {
                     phaseTwo = true;
+                    SpriteFx.Play(SpriteFx.Kind.Void, body.bounds.center, body.bounds.size.y * 1.8f, sprite, transform);
                     yield return Roar();
                 }
 

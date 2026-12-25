@@ -38,6 +38,7 @@ namespace Script.World
             Pacts.Sign(pact);
             WorldSave.Save();
             Script.Enemy.EnemyFx.Burst(look, listener.transform.position, Script.Enemy.EnemyFx.Soul, 40, 7f, 1.2f, -0.6f);
+            SpriteFx.Play(SpriteFx.Kind.Void, listener.transform.position, 6f, look, listener.transform);
             Script.player.CameraFollow.Shake(0.35f, 0.5f);
             page = -1;
             Show();

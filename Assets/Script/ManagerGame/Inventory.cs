@@ -40,6 +40,9 @@ namespace Script.ManagerGame
 
         public static int Count(ItemType item) => counts[(int)item];
 
+        // Of each item. Without it the coins of one treasure bought a boss fight's worth of healing.
+        public const int MaxCarried = 5;
+
         // Permanent upgrades: kept for the whole run (and in the save), lost only on a new game.
         public struct UpgradeInfo
         {
@@ -67,8 +70,13 @@ namespace Script.ManagerGame
         private static readonly int[] upgradeLevels = new int[Upgrades.Length];
 
         public static int UpgradeLevel(UpgradeType upgrade) => upgradeLevels[(int)upgrade];
-        // Each level costs one base price more than the last: 40, 80, 120...
-        public static int UpgradePrice(UpgradeType upgrade) => Upgrades[(int)upgrade].BasePrice * (UpgradeLevel(upgrade) + 1);
+        // Base price x 1, 3, 6, 10, 15: Vitality costs 40, 120, 240, 400, 600. All four to the top is 7000 coins;
+        // World_1 holds about 12000 (at "one base price more each level" everything was bought by the middle of it).
+        public static int UpgradePrice(UpgradeType upgrade)
+        {
+            int next = UpgradeLevel(upgrade) + 1;
+            return Upgrades[(int)upgrade].BasePrice * next * (next + 1) / 2;
+        }
         public static float DamageScale => 1f + 0.15f * UpgradeLevel(UpgradeType.Damage);
         public static float CooldownScale => 1f - 0.1f * UpgradeLevel(UpgradeType.Cooldown);
         // 10% to start, 35% at Luck 5. A critical hit does double damage.
@@ -105,7 +113,7 @@ namespace Script.ManagerGame
         public static bool Buy(ItemType item)
         {
             int price = Items[(int)item].Price;
-            if (Coins < price)
+            if (Coins < price || Count(item) >= MaxCarried)
             {
                 return false;
             }

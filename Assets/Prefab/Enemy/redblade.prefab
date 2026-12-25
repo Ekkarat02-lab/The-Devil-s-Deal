@@ -202,7 +202,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   health: 0
-  maxhealth: 500
+  maxhealth: 250
+  coinAmount: 25
   healthBar: {fileID: 7425519046970154634}
   healthBarSlider: {fileID: 3814878912763170431}
   dropPrefab: {fileID: 479255744794144378, guid: 4ac25770877abae48a0b67ec239ce91a, type: 3}

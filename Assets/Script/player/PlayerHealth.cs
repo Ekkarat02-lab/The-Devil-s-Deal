@@ -317,6 +317,7 @@ namespace Script.Player
             SpriteRenderer body = GetComponent<SpriteRenderer>();
             if (body == null) return;
             Script.Enemy.EnemyFx.Burst(body, (Vector2)body.bounds.center + Vector2.down * 0.8f, HealGlow, 24, 3.5f, 0.9f, -1.2f);
+            Script.World.SpriteFx.Play(Script.World.SpriteFx.Kind.Holy, body.bounds.center, 4f, body, transform);
             if (healRoutine != null) StopCoroutine(healRoutine);
             healRoutine = StartCoroutine(HealFade(body));
         }

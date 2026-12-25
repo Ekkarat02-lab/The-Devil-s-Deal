@@ -87,6 +87,7 @@ namespace Script.World
             PlaySound(slamSound);
             CameraFollow.Shake(0.3f, 0.35f);
             EnemyFx.Burst(sprite, new Vector2(BodyX, body.bounds.min.y), PounceColor, 40, 8f, 0.6f, 2f);
+            SpriteFx.Play(SpriteFx.Kind.Explosion, new Vector2(BodyX, body.bounds.min.y + 1.5f), 5f, sprite);
             if (phaseTwo)
             {
                 Vector2 low = new Vector2(BodyX, Floor + 0.6f);
@@ -237,6 +238,7 @@ namespace Script.World
             for (int blink = 0; blink < 3; blink++)
             {
                 foreach (float x in spots) EnemyFx.Burst(sprite, new Vector2(x, Floor + 0.2f), VenomColor, 6, 2.5f, 0.35f, -1f);
+                if (blink == 2) foreach (float x in spots) SpriteFx.Play(SpriteFx.Kind.Water, new Vector2(x, Floor + 1.2f), 2.5f, sprite).color = VenomColor;
                 yield return new WaitForSeconds(0.25f * Pace);
             }
             PlaySound(spitSound);

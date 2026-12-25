@@ -57,6 +57,7 @@ namespace Script.World
             Checkpoint.RecordKill(id);
             WorldSave.Save();
             Script.Enemy.EnemyFx.Burst(GetComponentInChildren<SpriteRenderer>(), body.bounds.center, Script.Enemy.EnemyFx.Dust, 40, 7f, 0.9f, 8f);
+            SpriteFx.Play(SpriteFx.Kind.Explosion, body.bounds.center, Mathf.Clamp(body.bounds.size.y, 3f, 7f), GetComponentInChildren<SpriteRenderer>());
             Script.player.CameraFollow.Shake(0.35f, 0.3f);
             body.enabled = false;
             foreach (SpriteRenderer part in GetComponentsInChildren<SpriteRenderer>()) part.enabled = false;

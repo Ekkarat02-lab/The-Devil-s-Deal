@@ -140,6 +140,7 @@ namespace Script.World
             CameraFollow.Shake(0.3f, 0.35f);
             Bounds own = body.bounds;
             EnemyFx.Burst(sprite, new Vector2(own.center.x, own.min.y), LeapColor, 40, 8f, 0.6f, 2f);
+            SpriteFx.Play(SpriteFx.Kind.Explosion, new Vector2(own.center.x, own.min.y + 1.5f), 5f, sprite);
             float height = fireballPrefab.GetComponent<BoxCollider2D>().size.y * fireballScale;
             Vector2 floor = new Vector2(own.center.x, own.min.y + height / 2f + 0.15f);
             Shoot(floor, Vector2.left);
@@ -252,7 +253,10 @@ namespace Script.World
                 PlaySound(slamSound);
                 CameraFollow.Shake(0.15f, 0.2f);
                 foreach (float x in spots)
+                {
+                    SpriteFx.Play(SpriteFx.Kind.Fire, new Vector2(x, floor + 2.5f), 5f, sprite);
                     for (int h = 0; h < 4; h++) Shoot(new Vector2(x, floor + 0.4f + h * 1.1f), Vector2.up, 18f, GeyserColor);
+                }
                 yield return new WaitForSeconds(0.45f * Pace);
             }
             animator.SetBool(AttackParameter, false);

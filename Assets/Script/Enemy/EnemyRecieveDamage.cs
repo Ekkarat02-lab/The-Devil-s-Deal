@@ -171,6 +171,10 @@ namespace Script.Enemy
             SpriteRenderer look = GetComponentInChildren<SpriteRenderer>();
             EnemyFx.Burst(look, BodyCentre(), EnemyFx.Soul, 35, 5f, 0.9f, -0.4f);
             EnemyFx.Burst(look, BodyCentre(), EnemyFx.HitSpark, 15, 8f, 0.4f);
+            float size = look != null ? Mathf.Clamp(look.bounds.size.y * 1.3f, 3f, 9f) : 3f;
+            Script.World.SpriteFx.Play(Script.World.SpriteFx.Kind.Explosion, BodyCentre(), size, look);
+            if (GetComponent<Script.World.Boss>() != null)
+                Script.World.SpriteFx.Play(Script.World.SpriteFx.Kind.Firework, BodyCentre() + Vector2.up * 3f, size * 1.5f, look);
             if (dropPrefab != null && Random.value < dropChance)
             {
                 Instantiate(dropPrefab, transform.position, Quaternion.identity);

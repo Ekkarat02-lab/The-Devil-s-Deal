@@ -29,13 +29,20 @@ namespace Script.World
         {
             id = Checkpoint.SceneObjectId(gameObject);
             taken = Checkpoint.WasKilled(id);
-            restPosition = transform.position;
 
             GameObject player = GameObject.FindGameObjectWithTag("Player");
             if (player != null) SetAbility(player, taken);
             if (taken) gameObject.SetActive(false);
             if (reward == Reward.Charm) GetComponentInChildren<SpriteRenderer>(true).sprite = RuntimeUI.CharmIcon(charm); // drawn by code, no file
             if (reward == Reward.Move) GetComponentInChildren<SpriteRenderer>(true).sprite = RuntimeUI.ScrollIcon;
+            string gem = reward == Reward.Coins ? "Gold" : reward == Reward.Heart ? "Red" : reward == Reward.Move ? "Blue" : null;
+            if (gem != null && !taken) // a turning gem in place of the still picture
+            {
+                SpriteRenderer look = GetComponentInChildren<SpriteRenderer>(true);
+                look.color = Color.white; // the gem brings its own colour
+                SpriteFx.Loop(look, gem, 1.8f);
+            }
+            restPosition = transform.position;
         }
 
         // A charm that was not placed in the scene: a boss leaves it where it fell (BossArena).
@@ -84,6 +91,7 @@ namespace Script.World
                 PlayerHealth.instance.AddMaxHealth(Inventory.HealthPerHeart);
             }
             WorldSave.Save();
+            SpriteFx.Play(SpriteFx.Kind.Spark, transform.position, 4f, GetComponentInChildren<SpriteRenderer>());
 
             PlayerHUD hud = other.GetComponent<PlayerHUD>();
             if (hud != null) hud.ShowMessage(had ? Charms.All[(int)charm].Name + "\n<size=60%>Already in your collection</size>" : Message());

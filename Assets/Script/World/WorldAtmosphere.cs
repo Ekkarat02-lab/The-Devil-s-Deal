@@ -32,6 +32,7 @@ namespace Script.World
         // Rooms under the ground in zones that are otherwise outdoors: no rain or snow there.
         private static readonly string[] Underground = { "Tunnels", "Hollow", "Cellars", "Burrow", "Inside", "Cavern" };
         private static readonly string[] CaveZones = { "1 Caves", "7 Depths", "11 Hollows", "12 Cinder" };
+        private static readonly string[] ForestZones = { "2 Forest", "5 Dark forest" };
 
         private Transform player;
         private string zone;
@@ -62,6 +63,8 @@ namespace Script.World
             if (room != null && room.name.Contains("Crystal")) want = Weather.Sparkles;
             else if (room != null && (want == Weather.Rain || want == Weather.Snow) && IsUnderground(room.name)) want = Weather.Dust;
             if (want != weather) SetWeather(want);
+            bool cave = now != null && (System.Array.IndexOf(CaveZones, now) >= 0 || (room != null && IsUnderground(room.name)));
+            SetBackdrop(cave || System.Array.IndexOf(ForestZones, now) >= 0 ? now : null, !cave);
 
             if (now == null || now == zone) return;
             zone = now;
@@ -76,6 +79,103 @@ namespace Script.World
         {
             foreach (string word in Underground) if (room.Contains(word)) return true;
             return false;
+        }
+
+        // ---- Cave and forest backdrop ----
+
+        // Far to near, with how far each slides as the camera moves. 4a is plain rock, 4b the same with a lake.
+        // After the cave's five: the woods, for the forests under the open sky.
+        private static readonly (string File, float Slide)[] BackdropLayers =
+        {
+            ("background1", 0.02f), ("background2", 0.05f), ("background3", 0.1f), ("background4a", 0.18f), ("background4b", 0.18f),
+            ("WOODS - Fourth", 0.03f), ("WOODS - Third", 0.07f), ("WOODS - Second", 0.12f), ("VINES - Second", 0.12f)
+        };
+        private const int CaveLayers = 5;
+        private Transform backdrop;
+        private readonly List<SpriteRenderer> backdropLayers = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> roomWalls = new List<SpriteRenderer>(); // the flat picture behind each room
+        private float wallZ = 1f;
+
+        // The pictures in Resources/Backdrop, behind everything, riding on the camera. cave: the zone, null for none.
+        // woods: the forest's pictures instead of the cave's.
+        private void SetBackdrop(string cave, bool woods)
+        {
+            Camera view = Camera.main;
+            if (view == null) return;
+            if (backdrop == null)
+            {
+                backdrop = new GameObject("Cave Backdrop").transform;
+                backdrop.SetParent(view.transform, false);
+
+                for (int i = 0; i < BackdropLayers.Length; i++)
+                {
+                    SpriteRenderer layer = new GameObject(BackdropLayers[i].File).AddComponent<SpriteRenderer>();
+                    layer.transform.SetParent(backdrop, false);
+                    layer.sprite = Resources.Load<Sprite>("Backdrop/" + BackdropLayers[i].File);
+                    layer.sortingLayerName = "Default";
+                    if (layer.sprite != null)
+                    {
+                        layer.drawMode = SpriteDrawMode.Tiled; // three side by side: sliding never shows an edge
+                        layer.size = new Vector2(layer.sprite.bounds.size.x * 3f, layer.sprite.bounds.size.y);
+                    }
+                    backdropLayers.Add(layer);
+                }
+            }
+
+            backdrop.gameObject.SetActive(cave != null);
+            if (cave == null) return;
+            bool lake = cave == "7 Depths";
+            for (int i = 0; i < backdropLayers.Count; i++)
+                backdropLayers[i].enabled = i < CaveLayers ? !woods && (i < 3 || (i == 4) == lake)
+                    : woods && (i != CaveLayers + 2 || cave != "5 Dark forest"); // the Dark Forest keeps its pines in view: no solid layer there
+            Color tint = cave == "12 Cinder" ? new Color(1f, 0.55f, 0.45f) // World_2 burns
+                : cave == "5 Dark forest" ? new Color(0.5f, 0.55f, 0.8f) : Color.white;
+            // Drawn with the wall behind this room and just in front of it (LateUpdate): whatever showed against
+            // that wall, like a Devil's Altar, still shows against the cave.
+            int order = WallBehind(player.position, out wallZ);
+            foreach (SpriteRenderer layer in backdropLayers)
+            {
+                layer.color = tint;
+                layer.sortingOrder = order;
+            }
+        }
+
+        // The sorting order and depth of the flat wall behind this spot (-1000: none, open sky).
+        private int WallBehind(Vector2 at, out float z)
+        {
+            if (roomWalls.Count == 0)
+                foreach (SpriteRenderer wall in FindObjectsByType<SpriteRenderer>())
+                    if (wall.drawMode == SpriteDrawMode.Tiled && wall.sortingLayerID == 0 && wall.bounds.size.x >= 10f && wall.bounds.size.y >= 8f
+                        && !backdropLayers.Contains(wall)) roomWalls.Add(wall); // the backdrop is tiled and large too
+            int order = -1000;
+            z = 1f;
+            foreach (SpriteRenderer wall in roomWalls)
+                if (wall != null && wall.sortingOrder >= order && wall.bounds.Contains(new Vector3(at.x, at.y, wall.bounds.center.z)))
+                {
+                    order = wall.sortingOrder;
+                    z = wall.transform.position.z;
+                }
+            return order;
+        }
+
+        private void LateUpdate()
+        {
+            if (backdrop == null || !backdrop.gameObject.activeSelf) return;
+            Camera view = Camera.main;
+            if (view == null) return;
+            // The camera object itself is scaled in World_1: undone here, so the sizes below are in world units.
+            backdrop.localScale = Vector3.one / view.transform.lossyScale.y;
+            for (int i = 0; i < backdropLayers.Count; i++)
+            {
+                if (!backdropLayers[i].enabled || backdropLayers[i].sprite == null) continue;
+                Transform layer = backdropLayers[i].transform;
+                Vector2 picture = backdropLayers[i].sprite.bounds.size;
+                float scale = (view.orthographicSize * 2f + 1f) / picture.y; // a little taller than the view
+                layer.localScale = Vector3.one * scale;
+                layer.localPosition = new Vector3((picture.x / 2f - Mathf.Repeat(view.transform.position.x * BackdropLayers[i].Slide, picture.x)) * scale, 0f, 0f);
+                // The room walls stand at z = 1 and everything else at 0: between them, the nearer layers nearer.
+                layer.position = new Vector3(layer.position.x, layer.position.y, wallZ - 0.1f - (i < CaveLayers ? i : i - CaveLayers) * 0.1f);
+            }
         }
 
         // ---- Area name ----

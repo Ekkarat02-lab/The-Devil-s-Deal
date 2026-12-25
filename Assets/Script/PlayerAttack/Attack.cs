@@ -113,7 +113,11 @@ namespace Script.PlayerAttack
             }
 
             StopCharge();
-            if (charged >= 1f && !isAttacking && animator != null) StartCoroutine(AttackRoutine(chargedSlashDamage, scale: chargedSlashScale));
+            if (charged >= 1f && !isAttacking && animator != null)
+            {
+                Script.World.SpriteFx.Play(Script.World.SpriteFx.Kind.Lightning, transform.position + transform.right * 2f, 5f, GetComponent<SpriteRenderer>());
+                StartCoroutine(AttackRoutine(chargedSlashDamage, scale: chargedSlashScale));
+            }
         }
 
         private void StopCharge()
@@ -130,6 +134,7 @@ namespace Script.PlayerAttack
             if (swordSound != null) swordSound.Play();
             Script.player.CameraFollow.Shake(0.2f, 0.25f);
             Vector3 front = transform.TransformPoint(hitArea.transform.localPosition);
+            Script.World.SpriteFx.Play(Script.World.SpriteFx.Kind.Lightning, new Vector2(transform.position.x, front.y + 1.5f), 6f, GetComponent<SpriteRenderer>());
             Vector3 back = new Vector3(2f * transform.position.x - front.x, front.y, front.z);
             foreach ((Vector3 at, Quaternion facing) in new[] { (front, transform.rotation), (back, transform.rotation * Quaternion.Euler(0f, 180f, 0f)) })
             {

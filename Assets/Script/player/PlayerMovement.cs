@@ -244,6 +244,7 @@ namespace Script.Player
                 airDashQueued = false;
                 airDashDirection = Mathf.Sign(transform.right.x);
                 airDashUntil = Time.time + airDashDistance / airDashSpeed;
+                Script.World.SpriteFx.Play(Script.World.SpriteFx.Kind.Wind, body.position, 5f, GetComponent<SpriteRenderer>()).flipX = airDashDirection < 0f;
             }
             if (Time.time < airDashUntil)
             {

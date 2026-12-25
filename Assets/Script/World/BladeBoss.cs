@@ -242,7 +242,11 @@ namespace Script.World
         }
 
         // Where it vanishes or comes back.
-        private void Smoke() => EnemyFx.Burst(sprite, body.bounds.center, SmokeColor, 50, 6f, 0.7f, -0.3f);
+        private void Smoke()
+        {
+            EnemyFx.Burst(sprite, body.bounds.center, SmokeColor, 50, 6f, 0.7f, -0.3f);
+            SpriteFx.Play(SpriteFx.Kind.Void, body.bounds.center, 6f, sprite);
+        }
 
         private IEnumerator Disappear()
         {
@@ -352,6 +356,7 @@ namespace Script.World
             PlaySound(swordsSound);
             CameraFollow.Shake(0.3f, 0.35f);
             EnemyFx.Burst(sprite, new Vector2(BodyX, body.bounds.min.y), PlungeColor, 40, 9f, 0.6f, 2f);
+            SpriteFx.Play(SpriteFx.Kind.Lightning, new Vector2(BodyX, body.bounds.min.y + 3.5f), 7f, sprite);
             if (phaseTwo)
             {
                 Vector2 low = new Vector2(BodyX, room.min.y + LowThrow);

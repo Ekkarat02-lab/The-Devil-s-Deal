@@ -80,6 +80,7 @@ namespace Script.ManagerGame
 
             if (firstTime)
             {
+                Script.World.SpriteFx.Play(Script.World.SpriteFx.Kind.Firework, (Vector2)transform.position + Vector2.up * 2f, 5f, GetComponentInChildren<SpriteRenderer>());
                 if (saved && other.TryGetComponent(out Script.Player.PlayerHUD hud)) hud.ShowMessage("<size=60%>Progress saved</size>", 2f);
                 ShowReached();
                 StartCoroutine(Pop());

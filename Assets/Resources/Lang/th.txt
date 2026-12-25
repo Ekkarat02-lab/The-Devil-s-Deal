@@ -468,3 +468,4 @@ In the air, hold {0} and press {1}: drop and strike both sides => ขณะอ�
 Safe zone\n<size=60%>{0}: shop and upgrades</size> => เขตปลอดภัย\n<size=60%>{0}: ร้านค้าและอัปเกรด</size>
 <size=60%>The shop opens only in a safe zone, at a checkpoint flag</size> => <size=60%>ร้านค้าเปิดได้เฉพาะในเขตปลอดภัยที่ธงเช็กพอยต์</size>
 Shop: at a checkpoint flag => ร้านค้า: ที่ธงเช็กพอยต์
+You can carry no more of these => พกเพิ่มไม่ได้แล้ว

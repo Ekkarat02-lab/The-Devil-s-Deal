@@ -80,6 +80,11 @@ namespace Script.Enemy
         {
             Color color = TryGetComponent(out TrailRenderer trail) ? trail.startColor : trailColor;
             EnemyFx.Burst(GetComponent<SpriteRenderer>(), transform.position, color, 10, 4f, 0.3f);
+            // Real shots only (they have a trail): fire for the red ones, a splash in the shot's own colour for spit and venom.
+            if (trail != null && color.r > color.g && color.r > color.b)
+                Script.World.SpriteFx.Play(Script.World.SpriteFx.Kind.Fire, transform.position, 2.5f, GetComponent<SpriteRenderer>());
+            else if (trail != null)
+                Script.World.SpriteFx.Play(Script.World.SpriteFx.Kind.Water, transform.position, 2.5f, GetComponent<SpriteRenderer>()).color = Color.Lerp(color, Color.white, 0.4f);
             Destroy(gameObject);
         }
 

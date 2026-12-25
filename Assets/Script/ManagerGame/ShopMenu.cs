@@ -107,7 +107,8 @@ namespace Script.ManagerGame
         private void BuyItem(ItemType item)
         {
             string itemName = Inventory.Items[(int)item].Name;
-            messageLabel.text = Inventory.Buy(item) ? "Bought " + itemName : "Not enough coins";
+            messageLabel.text = Inventory.Buy(item) ? "Bought " + itemName :
+                Inventory.Count(item) >= Inventory.MaxCarried ? "You can carry no more of these" : "Not enough coins";
             Refresh();
         }
 
@@ -148,10 +149,10 @@ namespace Script.ManagerGame
             for (int i = 0; i < itemCards.Length; i++)
             {
                 int price = Inventory.Items[i].Price;
-                itemCards[i].Count.text = "x" + Inventory.Count((ItemType)i);
+                itemCards[i].Count.text = Inventory.Count((ItemType)i) + "/" + Inventory.MaxCarried;
                 itemCards[i].Price.text = price.ToString();
                 // Greyed out instead of letting the click fail.
-                itemCards[i].Buy.interactable = Inventory.Coins >= price;
+                itemCards[i].Buy.interactable = Inventory.Coins >= price && Inventory.Count((ItemType)i) < Inventory.MaxCarried;
             }
 
             bool furyOwned = Charms.IsFound(CharmType.Fury);

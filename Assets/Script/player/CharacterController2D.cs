@@ -219,6 +219,7 @@ namespace Script.player
             }
 
             currentDoubleJumps++;
+            Script.World.SpriteFx.Play(Script.World.SpriteFx.Kind.Wind, transform.position + Vector3.down * 1.5f, 3.6f, GetComponent<SpriteRenderer>());
             PerformJump();
             Jumped?.Invoke(true);
             return true;
