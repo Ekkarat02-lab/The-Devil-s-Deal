@@ -52,6 +52,7 @@ namespace Script.World
             TimeSpan time = TimeSpan.FromSeconds(WorldSave.PlayTime);
             values.text = $"{(int)time.TotalHours}:{time:mm\\:ss}\n{WorldSave.Deaths}\n{CameraRoom.All.Count(room => room.Visited)} / {CameraRoom.All.Count}\n{Pacts.Count} / {Pacts.All.Length}";
             verdict.text = Pacts.Verdict; // what the contracts made of the one who got through
+            Online.SubmitWorld();
             Show("World cleared", world: false);
         }
 

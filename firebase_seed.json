@@ -1,0 +1,19 @@
+{
+  "balance": {
+    "item_HealthPotion_price": 30,
+    "item_PowerPotion_price": 50,
+    "upgrade_MaxHealth_price": 40,
+    "upgrade_Damage_price": 60,
+    "upgrade_Cooldown_price": 50,
+    "upgrade_Luck_price": 50,
+    "charm_Fury_price": 600,
+    "enemy_Slime_health": 45,
+    "enemy_Slime_coins": 8,
+    "enemy_FlyingSkull_health": 30,
+    "enemy_FlyingSkull_coins": 8,
+    "enemy_Worm_health": 45,
+    "enemy_Worm_coins": 10,
+    "enemy_redblade_health": 250,
+    "enemy_redblade_coins": 25
+  }
+}

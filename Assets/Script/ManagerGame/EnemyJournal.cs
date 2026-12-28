@@ -33,7 +33,7 @@ namespace Script.ManagerGame
 
         private const string Prefix = "journal.kills.";
 
-        public static int Kills(int entry) => PlayerPrefs.GetInt(Prefix + All[entry].Key, 0);
+        public static int Kills(int entry) => SaveData.GetInt(Prefix + All[entry].Key, 0);
 
         public static int Known
         {
@@ -45,11 +45,15 @@ namespace Script.ManagerGame
             }
         }
 
+        // The kind an object is: its boss title, or its name without what Unity adds to copies.
+        public static string KeyOf(string objectName, string bossTitle) =>
+            bossTitle ?? Regex.Replace(objectName.Replace("(Clone)", ""), @"\s*\(\d+\)$|\s*\d+$", "").Trim();
+
         // EnemyRecieveDamage, on a kill by the player. bossTitle: Boss.Title, or null.
         public static void RecordKill(string objectName, string bossTitle)
         {
-            string key = bossTitle ?? Regex.Replace(objectName.Replace("(Clone)", ""), @"\s*\(\d+\)$|\s*\d+$", "").Trim();
-            PlayerPrefs.SetInt(Prefix + key, PlayerPrefs.GetInt(Prefix + key, 0) + 1);
+            string key = KeyOf(objectName, bossTitle);
+            SaveData.SetInt(Prefix + key, SaveData.GetInt(Prefix + key, 0) + 1);
         }
     }
 }

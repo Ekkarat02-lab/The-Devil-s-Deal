@@ -82,15 +82,15 @@ namespace Script.World
             if (!WorldSave.Active) return; // a test run from the Editor leaves the real save alone
             if (coins > 0)
             {
-                PlayerPrefs.SetInt(AmountKey, coins);
-                PlayerPrefs.SetFloat(XKey, at.x);
-                PlayerPrefs.SetFloat(YKey, at.y);
+                SaveData.SetInt(AmountKey, coins);
+                SaveData.SetFloat(XKey, at.x);
+                SaveData.SetFloat(YKey, at.y);
             }
-            else PlayerPrefs.DeleteKey(AmountKey);
+            else SaveData.DeleteKey(AmountKey);
             // Everything as it is now, coins 0: enemies killed stay dead (no farming the coins again) and
             // whatever was bought, found or learned since the last save is kept.
             WorldSave.Save();
-            PlayerPrefs.Save();
+            SaveData.Save();
         }
 
         // CoinPile, when touched.
@@ -100,22 +100,22 @@ namespace Script.World
             Amount = 0;
             Inventory.AddCoins(coins, false);
             if (!WorldSave.Active) return;
-            PlayerPrefs.DeleteKey(AmountKey);
+            SaveData.DeleteKey(AmountKey);
             WorldSave.SetSavedCoins(WorldSave.SavedCoins + coins); // safe now, even if the game is quit before the next save
-            PlayerPrefs.Save();
+            SaveData.Save();
         }
 
         // WorldSave: Continue reads the pile, a new world has none.
         public static void Load()
         {
-            Amount = PlayerPrefs.GetInt(AmountKey, 0);
-            Spot = new Vector2(PlayerPrefs.GetFloat(XKey), PlayerPrefs.GetFloat(YKey));
+            Amount = SaveData.GetInt(AmountKey, 0);
+            Spot = new Vector2(SaveData.GetFloat(XKey), SaveData.GetFloat(YKey));
         }
 
         public static void Forget()
         {
             Amount = 0;
-            PlayerPrefs.DeleteKey(AmountKey);
+            SaveData.DeleteKey(AmountKey);
         }
     }
 }

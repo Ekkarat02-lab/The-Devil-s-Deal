@@ -1,0 +1,28 @@
+{
+  "rules": {
+    "saves": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "$slot": {
+          ".validate": "newData.hasChildren(['at', 'data']) && newData.child('at').isNumber() && newData.child('data').isString() && newData.child('data').val().length < 500000"
+        }
+      }
+    },
+    "scores": {
+      "$board": {
+        ".read": true,
+        ".indexOn": ["time"],
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && newData.exists()",
+          ".validate": "newData.hasChildren(['name', 'time', 'deaths'])",
+          "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length < 20" },
+          "time": { ".validate": "newData.isNumber() && newData.val() > 0 && (!data.exists() || newData.val() < data.val())" },
+          "deaths": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+    "balance": { ".read": true, ".write": false }
+  }
+}

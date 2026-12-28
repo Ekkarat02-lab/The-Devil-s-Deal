@@ -37,10 +37,10 @@ namespace Script.ManagerGame
         public static bool NoHealing => Current == Mode.Impossible;
         public static string Name => All[(int)Current].Name;
 
-        public static void Save(string prefix) => PlayerPrefs.SetInt(prefix + "difficulty", (int)Current);
+        public static void Save(string prefix) => SaveData.SetInt(prefix + "difficulty", (int)Current);
 
         // Saves from before there were modes are Normal.
         public static void Load(string prefix) =>
-            Current = (Mode)Mathf.Clamp(PlayerPrefs.GetInt(prefix + "difficulty", (int)Mode.Normal), 0, All.Length - 1);
+            Current = (Mode)Mathf.Clamp(SaveData.GetInt(prefix + "difficulty", (int)Mode.Normal), 0, All.Length - 1);
     }
 }

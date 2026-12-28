@@ -101,6 +101,7 @@ namespace Script.World
             yield return new WaitForSeconds(3f); // the win message and the boss's fall first
             if (health == null || health.IsDead) yield break;
             BuildResult(seconds);
+            Online.Submit(Online.BossBoard(BossFight.Boss), seconds, hitsTaken);
             Time.timeScale = 0f;
         }
 

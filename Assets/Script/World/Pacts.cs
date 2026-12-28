@@ -1,3 +1,4 @@
+using Script.ManagerGame;
 using UnityEngine;
 
 namespace Script.World
@@ -46,7 +47,7 @@ namespace Script.World
         public static string Verdict => Count == 0 ? "You owe the devil nothing" : Count < All.Length ? "Part of your soul is his" : "Your soul is his";
 
         public static void Reset() => signed = 0;
-        public static void Save(string prefix) => PlayerPrefs.SetInt(prefix + "pacts", signed);
-        public static void Load(string prefix) => signed = PlayerPrefs.GetInt(prefix + "pacts", 0);
+        public static void Save(string prefix) => SaveData.SetInt(prefix + "pacts", signed);
+        public static void Load(string prefix) => signed = SaveData.GetInt(prefix + "pacts", 0);
     }
 }

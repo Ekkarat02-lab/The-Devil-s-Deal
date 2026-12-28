@@ -25,8 +25,8 @@ namespace Script.ManagerGame
         // Boss Fight: every move, for this visit only (not saved).
         public static void UnlockAll() => learned = (1 << Names.Length) - 1;
         public static void Reset() => learned = 0;
-        public static void Save(string prefix) => PlayerPrefs.SetInt(prefix + "moves", learned);
-        public static void Load(string prefix) => learned = PlayerPrefs.GetInt(prefix + "moves", 0);
+        public static void Save(string prefix) => SaveData.SetInt(prefix + "moves", learned);
+        public static void Load(string prefix) => learned = SaveData.GetInt(prefix + "moves", 0);
 
         // Shown when the scroll is picked up, with the keys as they are bound now.
         public static string How(MoveType move) => move switch

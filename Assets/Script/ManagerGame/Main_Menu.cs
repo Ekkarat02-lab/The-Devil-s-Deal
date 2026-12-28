@@ -69,12 +69,20 @@ namespace Script.ManagerGame
             RuntimeUI.CreateButton(mainmenu.transform, "Settings", new Vector2(x - side, -230f), continueButtonSize, controls.Open); // volume, language and keys
             JournalMenu journal = gameObject.AddComponent<JournalMenu>();
             RuntimeUI.CreateButton(mainmenu.transform, "Enemy Journal", new Vector2(x + side, -230f), continueButtonSize, journal.Open);
-            RuntimeUI.CreateButton(mainmenu.transform, "Quit", new Vector2(x, -325f), continueButtonSize, QuitGame);
+            // The last row in three: which save is played, the online database, and the way out.
+            Vector2 third = new Vector2((continueButtonSize.x * 2f + 30f) / 3f, continueButtonSize.y);
+            SaveMenu saves = gameObject.AddComponent<SaveMenu>();
+            OnlineMenu online = gameObject.AddComponent<OnlineMenu>();
+            RuntimeUI.CreateButton(mainmenu.transform, "Save Slot " + SaveData.Slot, new Vector2(x - third.x - 15f, -325f), third, saves.Open);
+            RuntimeUI.CreateButton(mainmenu.transform, "Online", new Vector2(x, -325f), third, online.Open);
+            RuntimeUI.CreateButton(mainmenu.transform, "Quit", new Vector2(x + third.x + 15f, -325f), third, QuitGame);
 
             Transform canvas = mainmenu.GetComponentInParent<Canvas>().rootCanvas.transform; // last: drawn over the rest
             levels.Build(canvas, level => setup.Open("Level " + level, () => ExperienceManager.PlayLevel(level)));
             controls.Build(canvas, controls.Close);
             journal.Build(canvas, journal.Close);
+            saves.Build(canvas, saves.Close);
+            online.Build(canvas, online.Close);
             // Over the level list; the charm list over the setup.
             CharmMenu charms = gameObject.AddComponent<CharmMenu>();
             setup.Build(canvas, charms);
@@ -98,6 +106,24 @@ namespace Script.ManagerGame
                 BossFight.OpenSetupOnMenu = false;
                 bossSetup.Open();
             }
+
+            // A signed-in player's saves are brought in step with the database before anything can be pressed
+            // (Online.Sync): a save fetched a moment after Continue would land under the game being played.
+            if (Online.SignedIn)
+            {
+                RectTransform wait = RuntimeUI.CreateRect("Syncing", canvas, Vector2.zero, Vector2.zero);
+                RuntimeUI.Stretch(wait);
+                wait.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.7f);
+                RuntimeUI.CreateLabel(wait, "Syncing saves...", Vector2.zero, new Vector2(900f, 80f), 44f);
+                Destroy(wait.gameObject, 5f); // no answer: play on with the saves here
+                Online.Sync(replaced =>
+                {
+                    if (this == null) return; // the menu was left meanwhile
+                    if (replaced) SceneManager.LoadScene(0); // its buttons are the fetched save's
+                    else if (wait != null) Destroy(wait.gameObject);
+                });
+            }
+            else if (Online.SetUp && !Online.PlayOffline) OnlineMenu.AskToSignIn(canvas); // the game opens on the account
         }
 
         // World_1, the connected map, has its own save: PLAY and Continue are for the levels.

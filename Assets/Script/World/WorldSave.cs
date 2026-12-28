@@ -1,3 +1,4 @@
+using System;
 using Script.ManagerGame;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -21,6 +22,18 @@ namespace Script.World
         private const string TimeKey = "world.time";
         private const string DeathsKey = "world.deaths";
         private const string EndedKey = "world.ended";
+        private const string EndTimeKey = "world.endtime";     // the run as it stood at the last boss, for the best times (Online)
+        private const string EndDeathsKey = "world.enddeaths";
+        public static float EndTime => SaveData.GetFloat(EndTimeKey, 0f);
+        public static int EndDeaths => SaveData.GetInt(EndDeathsKey, 0);
+
+        // One line for the list of saves on the Main Menu; null for a slot with no world in it.
+        public static string Describe(SaveData.Store save)
+        {
+            if (!save.HasKey(ProgressKey)) return null;
+            TimeSpan time = TimeSpan.FromSeconds(save.GetFloat(TimeKey));
+            return $"{(save.HasKey(EndedKey) ? "World cleared" : "World")}   {(int)time.TotalHours}:{time:mm\\:ss}   Deaths {save.GetInt(DeathsKey)}   Coins {save.GetInt(StatsPrefix + "coins")}";
+        }
 
         // Only a game started from the Main Menu is saved: pressing Play in World_1 in the Editor is a fresh test run
         // that leaves the real save alone.
@@ -28,8 +41,8 @@ namespace Script.World
         public static bool Active => active;
 
         // Coins in the save, for LostCoins: they are dropped on death and safe again once picked up.
-        public static int SavedCoins => PlayerPrefs.GetInt(StatsPrefix + "coins", 0);
-        public static void SetSavedCoins(int coins) => PlayerPrefs.SetInt(StatsPrefix + "coins", coins);
+        public static int SavedCoins => SaveData.GetInt(StatsPrefix + "coins", 0);
+        public static void SetSavedCoins(int coins) => SaveData.SetInt(StatsPrefix + "coins", coins);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnPlay()
@@ -61,16 +74,16 @@ namespace Script.World
 
         private static void SaveCounters()
         {
-            PlayerPrefs.SetFloat(TimeKey, PlayTime);
-            PlayerPrefs.SetInt(DeathsKey, Deaths);
-            PlayerPrefs.Save();
+            SaveData.SetFloat(TimeKey, PlayTime);
+            SaveData.SetInt(DeathsKey, Deaths);
+            SaveData.Save();
         }
 
-        public static bool Exists => PlayerPrefs.HasKey(ProgressKey);
+        public static bool Exists => SaveData.HasKey(ProgressKey);
 
         // World_2 has no ability pickups of its own: what World_1's save says was picked up there.
         // shortcut: reads the pickup's name out of the saved ids; give abilities their own saved flags if a third world comes.
-        public static bool FoundInFirstWorld(string pickupName) => PlayerPrefs.GetString(ProgressKey, "").Contains(SceneName + "/" + pickupName + "/");
+        public static bool FoundInFirstWorld(string pickupName) => SaveData.GetString(ProgressKey, "").Contains(SceneName + "/" + pickupName + "/");
 
         // The end screen was shown. Until then it is shown whenever the last boss is found dead: quitting or dying
         // in the seconds between the win and the screen must not lose it.
@@ -81,16 +94,21 @@ namespace Script.World
         {
             ended = true;
             if (!active) return;
-            PlayerPrefs.SetInt(EndedKey, 1);
-            PlayerPrefs.Save();
+            if (!SaveData.HasKey(EndedKey))
+            {
+                SaveData.SetFloat(EndTimeKey, PlayTime);
+                SaveData.SetInt(EndDeathsKey, Deaths);
+            }
+            SaveData.SetInt(EndedKey, 1);
+            SaveData.Save();
         }
 
         public static void StartNew()
         {
-            PlayerPrefs.DeleteKey(ProgressKey);
-            PlayerPrefs.DeleteKey(ProgressKeyOf(SecondScene));
-            PlayerPrefs.DeleteKey(LastSceneKey);
-            PlayerPrefs.DeleteKey(EndedKey);
+            SaveData.DeleteKey(ProgressKey);
+            SaveData.DeleteKey(ProgressKeyOf(SecondScene));
+            SaveData.DeleteKey(LastSceneKey);
+            SaveData.DeleteKey(EndedKey);
             LostCoins.Forget();
             ended = false;
             active = true;
@@ -103,10 +121,10 @@ namespace Script.World
         public static void Continue()
         {
             active = true;
-            ended = PlayerPrefs.HasKey(EndedKey);
+            ended = SaveData.HasKey(EndedKey);
             LostCoins.Load();
-            StartCounting(PlayerPrefs.GetFloat(TimeKey, 0f), PlayerPrefs.GetInt(DeathsKey, 0));
-            string scene = PlayerPrefs.GetString(LastSceneKey, SceneName);
+            StartCounting(SaveData.GetFloat(TimeKey, 0f), SaveData.GetInt(DeathsKey, 0));
+            string scene = SaveData.GetString(LastSceneKey, SceneName);
             RestoreLast(scene);
             SceneManager.LoadScene(scene);
         }
@@ -128,7 +146,7 @@ namespace Script.World
             if (active && Exists)
             {
                 ExperienceManager.LoadStats(StatsPrefix);
-                Checkpoint.Load(scene, PlayerPrefs.GetString(ProgressKeyOf(scene), null));
+                Checkpoint.Load(scene, SaveData.GetString(ProgressKeyOf(scene), null));
             }
             else
             {
@@ -147,8 +165,8 @@ namespace Script.World
             }
 
             ExperienceManager.SaveStats(StatsPrefix);
-            PlayerPrefs.SetString(ProgressKeyOf(scene), Checkpoint.ToJson());
-            PlayerPrefs.SetString(LastSceneKey, scene);
+            SaveData.SetString(ProgressKeyOf(scene), Checkpoint.ToJson());
+            SaveData.SetString(LastSceneKey, scene);
             SaveCounters();
             return true;
         }

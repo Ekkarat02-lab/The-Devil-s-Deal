@@ -1,4 +1,5 @@
 using System.Collections;
+using Script.ManagerGame;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Script.World;
@@ -64,16 +65,23 @@ public class ExperienceManager : MonoBehaviour
     private const string SaveSceneKey = LevelsPrefix + "scene";
 
     // Saves made before World_1 had its own could point at it: not a level to continue.
-    public static bool HasSavedGame => PlayerPrefs.HasKey(SaveSceneKey) &&
-        PlayerPrefs.GetInt(SaveSceneKey) != SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/" + WorldSave.SceneName + ".unity");
+    public static bool HasSavedGame => SaveData.HasKey(SaveSceneKey) &&
+        SaveData.GetInt(SaveSceneKey) != SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/" + WorldSave.SceneName + ".unity");
+
+    // For the list of saves on the Main Menu; null for a slot with no level in it.
+    public static string Describe(SaveData.Store save)
+    {
+        int level = save.GetInt(SaveSceneKey, 0);
+        return level >= 1 && level <= LevelCount ? "Level " + level : null;
+    }
 
     private void SaveGame(int sceneIndex)
     {
-        PlayerPrefs.SetInt(SaveSceneKey, sceneIndex);
+        SaveData.SetInt(SaveSceneKey, sceneIndex);
         SaveStats(LevelsPrefix);
         SaveStats(PrefixOf(sceneIndex));
-        PlayerPrefs.SetInt(ReachedKey, Mathf.Max(LevelReached, sceneIndex));
-        PlayerPrefs.Save(); // write now: a crash or Alt+F4 would otherwise lose it
+        SaveData.SetInt(ReachedKey, Mathf.Max(LevelReached, sceneIndex));
+        SaveData.Save(); // write now: a crash or Alt+F4 would otherwise lose it
     }
 
     // Level select. Levels are numbered by their place in Build Settings: after the Main Menu, before World_1.
@@ -90,20 +98,20 @@ public class ExperienceManager : MonoBehaviour
     }
 
     // The furthest level entered, or LevelCount + 1 once the last one is won.
-    public static int LevelReached => PlayerPrefs.GetInt(ReachedKey, 1);
+    public static int LevelReached => SaveData.GetInt(ReachedKey, 1);
 
     // A Continue save made before the level select: unlock the levels it had passed, with its stats, before a new game
     // overwrites it. Call on the Main Menu.
     public static void UpgradeOldSave()
     {
-        if (!HasSavedGame || PlayerPrefs.HasKey(ReachedKey)) return;
+        if (!HasSavedGame || SaveData.HasKey(ReachedKey)) return;
 
-        int reached = Mathf.Clamp(PlayerPrefs.GetInt(SaveSceneKey), 1, LevelCount);
+        int reached = Mathf.Clamp(SaveData.GetInt(SaveSceneKey), 1, LevelCount);
         LoadStats(LevelsPrefix);
         for (int level = 2; level <= reached; level++) SaveStats(PrefixOf(level));
         ResetStats();
-        PlayerPrefs.SetInt(ReachedKey, reached);
-        PlayerPrefs.Save();
+        SaveData.SetInt(ReachedKey, reached);
+        SaveData.Save();
     }
 
     public static void PlayLevel(int level)
@@ -124,7 +132,7 @@ public class ExperienceManager : MonoBehaviour
 
         LoadStats(LevelsPrefix);
 
-        int sceneIndex = PlayerPrefs.GetInt(SaveSceneKey, 1);
+        int sceneIndex = SaveData.GetInt(SaveSceneKey, 1);
         if (sceneIndex <= 0 || sceneIndex >= SceneManager.sceneCountInBuildSettings)
         {
             sceneIndex = 1; // build order changed since the save
@@ -154,7 +162,7 @@ public class ExperienceManager : MonoBehaviour
         {
             WorldSave.RestoreLast(); // a whole map is too much to lose to one click: back to the last save instead
         }
-        else if (Instance != null && PlayerPrefs.GetInt(SaveSceneKey, -1) == SceneManager.GetActiveScene().buildIndex)
+        else if (Instance != null && SaveData.GetInt(SaveSceneKey, -1) == SceneManager.GetActiveScene().buildIndex)
         {
             LoadStats(LevelsPrefix);
         }
@@ -180,8 +188,8 @@ public class ExperienceManager : MonoBehaviour
 
         if (SceneManager.GetActiveScene().buildIndex == LevelCount)
         {
-            PlayerPrefs.SetInt(ReachedKey, LevelCount + 1);
-            PlayerPrefs.Save();
+            SaveData.SetInt(ReachedKey, LevelCount + 1);
+            SaveData.Save();
         }
     }
 }

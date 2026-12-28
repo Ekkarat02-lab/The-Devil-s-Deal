@@ -1,0 +1,4 @@
+# The game's online database (a Firebase project): accounts, saves kept online, best times, the balance table.
+# FIREBASE_SETUP.md, next to the Assets folder, says how to make one. Leave both empty to play offline only.
+database = https://devils-deal-default-rtdb.asia-southeast1.firebasedatabase.app
+apiKey = AIzaSyC_DzEe4MlOAOKL7ZP5Q4yKMHRDAGhvI8s

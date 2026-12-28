@@ -149,10 +149,10 @@ namespace Script.ManagerGame
         // prefix: which save (see ExperienceManager.SaveStats).
         public static void Save(string prefix)
         {
-            PlayerPrefs.SetInt(prefix + "coins", Coins);
-            PlayerPrefs.SetInt(prefix + "hearts", Hearts);
-            for (int i = 0; i < counts.Length; i++) PlayerPrefs.SetInt(prefix + "item." + i, counts[i]);
-            for (int i = 0; i < upgradeLevels.Length; i++) PlayerPrefs.SetInt(prefix + "upgrade." + i, upgradeLevels[i]);
+            SaveData.SetInt(prefix + "coins", Coins);
+            SaveData.SetInt(prefix + "hearts", Hearts);
+            for (int i = 0; i < counts.Length; i++) SaveData.SetInt(prefix + "item." + i, counts[i]);
+            for (int i = 0; i < upgradeLevels.Length; i++) SaveData.SetInt(prefix + "upgrade." + i, upgradeLevels[i]);
             Charms.Save(prefix);
             Moves.Save(prefix);
             Script.World.Pacts.Save(prefix);
@@ -161,11 +161,11 @@ namespace Script.ManagerGame
 
         public static void Load(string prefix)
         {
-            Coins = PlayerPrefs.GetInt(prefix + "coins", 0);
-            Hearts = PlayerPrefs.GetInt(prefix + "hearts", 0);
-            for (int i = 0; i < counts.Length; i++) counts[i] = PlayerPrefs.GetInt(prefix + "item." + i, 0);
+            Coins = SaveData.GetInt(prefix + "coins", 0);
+            Hearts = SaveData.GetInt(prefix + "hearts", 0);
+            for (int i = 0; i < counts.Length; i++) counts[i] = SaveData.GetInt(prefix + "item." + i, 0);
             for (int i = 0; i < upgradeLevels.Length; i++)
-                upgradeLevels[i] = Mathf.Clamp(PlayerPrefs.GetInt(prefix + "upgrade." + i, 0), 0, MaxUpgradeLevel);
+                upgradeLevels[i] = Mathf.Clamp(SaveData.GetInt(prefix + "upgrade." + i, 0), 0, MaxUpgradeLevel);
             Charms.Load(prefix);
             Moves.Load(prefix);
             Script.World.Pacts.Load(prefix);

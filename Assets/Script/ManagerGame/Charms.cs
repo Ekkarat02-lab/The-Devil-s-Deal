@@ -30,7 +30,7 @@ namespace Script.ManagerGame
             ("Fury", "+50% damage at 30% HP or less"),
         };
 
-        public const int FuryPrice = 600;
+        public static int FuryPrice => (int)Online.Number("charm_Fury_price", 600f);
 
         // Shown in the charm menu until it is found.
         public static string Hint(CharmType charm) => charm switch
@@ -66,7 +66,7 @@ namespace Script.ManagerGame
         // the player chose to start with (GameSetup).
         private const string CollectionKey = "charms.collection";
         private const string LoadoutKey = "charms.loadout";
-        private static int Collection => PlayerPrefs.GetInt(CollectionKey, 0);
+        private static int Collection => SaveData.GetInt(CollectionKey, 0);
 
         public static int CollectedCount
         {
@@ -80,8 +80,8 @@ namespace Script.ManagerGame
 
         public static void SaveLoadout()
         {
-            PlayerPrefs.SetInt(LoadoutKey, worn);
-            PlayerPrefs.Save();
+            SaveData.SetInt(LoadoutKey, worn);
+            SaveData.Save();
         }
 
         // Boss Fight: every charm to choose from, for this visit only (not saved; Reset puts the collection back).
@@ -89,13 +89,13 @@ namespace Script.ManagerGame
         public static int WornBits => worn;
         public static void Wear(int bits) => worn = bits & found;
 
-        public static void WearLoadout() => worn = PlayerPrefs.GetInt(LoadoutKey, 0) & found;
+        public static void WearLoadout() => worn = SaveData.GetInt(LoadoutKey, 0) & found;
 
         private static void Collect(int bits)
         {
             if ((Collection | bits) == Collection) return;
-            PlayerPrefs.SetInt(CollectionKey, Collection | bits);
-            PlayerPrefs.Save();
+            SaveData.SetInt(CollectionKey, Collection | bits);
+            SaveData.Save();
         }
 
         public static bool IsFound(CharmType charm) => (found & 1 << (int)charm) != 0;
@@ -135,16 +135,16 @@ namespace Script.ManagerGame
 
         public static void Save(string prefix)
         {
-            PlayerPrefs.SetInt(prefix + "charms.found", found);
-            PlayerPrefs.SetInt(prefix + "charms.worn", worn);
+            SaveData.SetInt(prefix + "charms.found", found);
+            SaveData.SetInt(prefix + "charms.worn", worn);
         }
 
         public static void Load(string prefix)
         {
-            found = PlayerPrefs.GetInt(prefix + "charms.found", 0);
+            found = SaveData.GetInt(prefix + "charms.found", 0);
             Collect(found); // saves from before the collection
             found |= Collection;
-            worn = PlayerPrefs.GetInt(prefix + "charms.worn", 0) & found;
+            worn = SaveData.GetInt(prefix + "charms.worn", 0) & found;
         }
     }
 }

@@ -45,8 +45,22 @@ namespace Script.Enemy
         private float lift;
 
         // By EnemyZones, before anything here has run.
+        // The balance table of the online database may hold other numbers for this kind (Online): read once,
+        // before anything scales them.
+        private bool tableRead;
+
+        private void ReadTable()
+        {
+            if (tableRead) return;
+            tableRead = true;
+            string kind = Script.ManagerGame.EnemyJournal.KeyOf(name, TryGetComponent(out Script.World.Boss titled) ? titled.Title : null);
+            maxhealth = Script.ManagerGame.Online.Number("enemy_" + kind + "_health", maxhealth);
+            coinAmount = (int)Script.ManagerGame.Online.Number("enemy_" + kind + "_coins", coinAmount);
+        }
+
         public void Strengthen(float healthScale, float damageScale, float size)
         {
+            ReadTable();
             maxhealth = Mathf.Round(maxhealth * healthScale);
             coinAmount = Mathf.RoundToInt(coinAmount * healthScale);
             DamageScale = damageScale;
@@ -77,6 +91,7 @@ namespace Script.Enemy
 
         private void Start()
         {
+            ReadTable();
             if (GetComponent<Script.World.Boss>() == null) maxhealth *= EnemyBrain.Skill;
             maxhealth = Mathf.Round(maxhealth * Script.ManagerGame.Difficulty.EnemyHealth); // bosses too
             health = maxhealth;

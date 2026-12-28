@@ -375,6 +375,34 @@ namespace Script.ManagerGame
             return button;
         }
 
+        // A box to type in (the online account's name and password).
+        public static TMP_InputField CreateInput(Transform parent, string hint, Vector2 position, Vector2 size, bool password)
+        {
+            Image box = CreatePanel(parent, position, size, Color.white);
+            TMP_InputField input = box.gameObject.AddComponent<TMP_InputField>();
+            RectTransform area = CreateRect("Text Area", box.transform, Vector2.zero, Vector2.zero);
+            Stretch(area, 14f);
+            area.gameObject.AddComponent<RectMask2D>();
+            TextMeshProUGUI placeholder = CreateLabel(area, hint, Vector2.zero, Vector2.zero, 32f);
+            TextMeshProUGUI text = CreateLabel(area, "", Vector2.zero, Vector2.zero, 32f);
+            text.textPreprocessor = null; // what is typed is never translated
+            foreach (TextMeshProUGUI label in new[] { placeholder, text })
+            {
+                Stretch((RectTransform)label.transform);
+                label.alignment = TextAlignmentOptions.Left;
+                label.textWrappingMode = TextWrappingModes.NoWrap;
+                label.color = DarkText;
+            }
+            placeholder.alpha = 0.5f;
+            input.targetGraphic = box;
+            input.textViewport = area;
+            input.textComponent = text;
+            input.placeholder = placeholder;
+            input.characterLimit = 32;
+            if (password) input.contentType = TMP_InputField.ContentType.Password;
+            return input;
+        }
+
         // Stone face, darker when idle, light on hover, sunk when pressed, faded when it can't be used.
         public static void StyleButton(Button button, float pixelsPerUnitMultiplier)
         {
