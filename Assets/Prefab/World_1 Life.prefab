@@ -13614,6 +13614,7 @@ MonoBehaviour:
     - Bell Shaft
     - Penitent's Climb
     - Descent 10
+    - Descent 22
     health: {x: 1.8, y: 2.6}
     damage: {x: 1.8, y: 2.4}
   - name: 7 Depths
@@ -13644,6 +13645,7 @@ MonoBehaviour:
     - Ruined Roofs
     - Lost Gallery
     - Burning Gallery
+    - Descent 23
     health: {x: 2.6, y: 3.6}
     damage: {x: 2.5, y: 3.2}
   - name: 10 Throne
