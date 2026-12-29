@@ -61,7 +61,7 @@ namespace Script.ManagerGame
             RuntimeUI.CreateButton(panel.transform, "Fight", new Vector2(230f, -360f), new Vector2(400f, 80f), () =>
             {
                 BossFight.Worn = Charms.WornBits;
-                BossFight.Start();
+                SceneFade.Then(BossFight.Start);
             });
             panel.SetActive(false);
         }

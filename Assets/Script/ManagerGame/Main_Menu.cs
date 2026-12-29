@@ -56,7 +56,7 @@ namespace Script.ManagerGame
             Vector2 levelsAt = new Vector2(x + side, top);
             if (ExperienceManager.HasSavedGame)
             {
-                RuntimeUI.CreateButton(mainmenu.transform, "Continue", levelsAt, continueButtonSize, ExperienceManager.ContinueSavedGame);
+                RuntimeUI.CreateButton(mainmenu.transform, "Continue", levelsAt, continueButtonSize, () => SceneFade.Then(ExperienceManager.ContinueSavedGame));
                 levelsAt.y -= row;
             }
             RuntimeUI.CreateButton(mainmenu.transform, "New Game", levelsAt, continueButtonSize, () => setup.Open("New Game", PlayGame));
@@ -135,7 +135,7 @@ namespace Script.ManagerGame
                 return;
             }
 
-            RuntimeUI.CreateButton(mainmenu.transform, "Continue World", at, continueButtonSize, WorldSave.Continue);
+            RuntimeUI.CreateButton(mainmenu.transform, "Continue World", at, continueButtonSize, () => SceneFade.Then(WorldSave.Continue));
             TMP_Text label = null;
             Button newWorld = RuntimeUI.CreateButton(mainmenu.transform, "New World", at - new Vector2(0f, row), continueButtonSize, () =>
             {

@@ -39,11 +39,11 @@ namespace Script.World
             RuntimeUI.CreateButton(panel.transform, "Main Menu", new Vector2(0f, -170f), buttonSize, mainMenu);
             RuntimeUI.CreateButton(panel.transform, "Keep exploring", new Vector2(0f, -270f), buttonSize, keepPlaying);
             // After the last level: the way on is the connected world.
-            toWorld = RuntimeUI.CreateButton(panel.transform, "Play the World", new Vector2(0f, 25f), buttonSize, () =>
+            toWorld = RuntimeUI.CreateButton(panel.transform, "Play the World", new Vector2(0f, 25f), buttonSize, () => SceneFade.Then(() =>
             {
                 if (WorldSave.Exists) WorldSave.Continue();
                 else WorldSave.StartNew();
-            }).gameObject;
+            })).gameObject;
             panel.SetActive(false);
         }
 

@@ -133,11 +133,11 @@ namespace Script.World
             RuntimeUI.CreateButton(backdrop, "Main Menu", new Vector2(330f, -200f), new Vector2(300f, 80f), () => Leave(0, false));
         }
 
-        private static void Leave(int scene, bool openSetup)
+        private static void Leave(int scene, bool openSetup) => SceneFade.Then(() =>
         {
             Time.timeScale = 1f;
             BossFight.OpenSetupOnMenu = openSetup;
             SceneManager.LoadScene(scene);
-        }
+        });
     }
 }

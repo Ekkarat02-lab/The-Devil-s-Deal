@@ -131,11 +131,11 @@ namespace Script.World
             travelLabel.text = here != null ? "Click a number to travel there" : "Stand at a checkpoint to travel";
         }
 
-        private static void Travel(int checkpointNumber)
+        private static void Travel(int checkpointNumber) => SceneFade.Then(() =>
         {
             Checkpoint.Select(checkpointNumber);
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); // closes the map and unpauses
-        }
+        });
 
         private void DrawRoom(CameraRoom room, TilemapCollider2D[] ground)
         {

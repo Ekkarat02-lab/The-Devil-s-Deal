@@ -80,11 +80,14 @@ namespace Script.ManagerGame
 
         private void Begin()
         {
-            Mode mode = Difficulty.Current;
-            Charms.SaveLoadout();
-            start();
-            Difficulty.Current = mode; // a level started from Level Select loads its old save first
-            Charms.WearLoadout();
+            SceneFade.Then(() =>
+            {
+                Mode mode = Difficulty.Current;
+                Charms.SaveLoadout();
+                start();
+                Difficulty.Current = mode; // a level started from Level Select loads its old save first
+                Charms.WearLoadout();
+            });
         }
     }
 }

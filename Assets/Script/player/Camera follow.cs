@@ -22,6 +22,9 @@ namespace Script.player
         private bool jumped;
         private UnityEngine.UI.Image black;
 
+        // False while the screen darkens over the room just left; true again once the camera has jumped to the new one.
+        public static bool ShowsCurrentRoom => current == null || current.changedAt < 0f || current.jumped;
+
         private void Start()
         {
             camera = GetComponent<Camera>();

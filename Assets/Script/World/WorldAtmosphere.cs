@@ -57,6 +57,10 @@ namespace Script.World
         private void Look()
         {
             if (player == null) return;
+            // Walking into another room, the screen darkens over the old one first: its backdrop and weather stay until the camera jumps.
+            if (!Script.player.CameraFollow.ShowsCurrentRoom) return;
+            looked = true;
+            seenRoom = CameraRoom.Current;
             string now = EnemyZones.ZoneName(player.position);
             CameraRoom room = CameraRoom.Current;
             Weather want = now != null && Areas.TryGetValue(now, out var area) ? area.Weather : Weather.None;
@@ -104,12 +108,19 @@ namespace Script.World
             if (view == null) return;
             if (backdrop == null)
             {
-                backdrop = new GameObject("Cave Backdrop").transform;
-                backdrop.SetParent(view.transform, false);
+                // Saved under the camera in World_1 and World_2, so it shows in the editor and on the first frame;
+                // built here where a scene has none.
+                backdrop = view.transform.Find("Cave Backdrop");
+                if (backdrop == null)
+                {
+                    backdrop = new GameObject("Cave Backdrop").transform;
+                    backdrop.SetParent(view.transform, false);
+                }
 
                 for (int i = 0; i < BackdropLayers.Length; i++)
                 {
-                    SpriteRenderer layer = new GameObject(BackdropLayers[i].File).AddComponent<SpriteRenderer>();
+                    Transform saved = backdrop.Find(BackdropLayers[i].File);
+                    SpriteRenderer layer = saved != null ? saved.GetComponent<SpriteRenderer>() : new GameObject(BackdropLayers[i].File).AddComponent<SpriteRenderer>();
                     layer.transform.SetParent(backdrop, false);
                     layer.sprite = Resources.Load<Sprite>("Backdrop/" + BackdropLayers[i].File);
                     layer.sortingLayerName = "Default";
@@ -158,8 +169,14 @@ namespace Script.World
             return order;
         }
 
+        private bool looked;
+        private CameraRoom seenRoom;
+
         private void LateUpdate()
         {
+            // On the first frame and the frame the camera jumps to a new room (the screen is black then), not up to
+            // a quarter of a second later: no frame shows the wrong backdrop.
+            if (!looked || CameraRoom.Current != seenRoom) Look();
             if (backdrop == null || !backdrop.gameObject.activeSelf) return;
             Camera view = Camera.main;
             if (view == null) return;

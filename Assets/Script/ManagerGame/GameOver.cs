@@ -88,24 +88,21 @@ namespace Script.ManagerGame
         }
 
         // "Restart" button: back to the start of the level, forgetting all checkpoints.
-        public void Restart()
+        public void Restart() => SceneFade.Then(() =>
         {
             Checkpoint.Clear();
             ExperienceManager.RestoreLevelStart();
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-        }
+        });
 
         // "Checkpoint N" buttons: reload the level; PlayerMovement then places the player at that checkpoint.
-        public void RestartFromCheckpoint(int checkpointNumber)
+        public void RestartFromCheckpoint(int checkpointNumber) => SceneFade.Then(() =>
         {
             Checkpoint.Select(checkpointNumber);
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-        }
+        });
 
-        public void MainMenu()
-        {
-            SceneManager.LoadScene("Main Menu");
-        }
+        public void MainMenu() => SceneFade.Then(() => SceneManager.LoadScene("Main Menu"));
 
         public void Quit()
         {

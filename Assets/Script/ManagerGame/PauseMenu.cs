@@ -272,18 +272,19 @@ namespace Script.ManagerGame
             Time.timeScale = 1f;
         }
 
-        private void Restart()
+        // The game stays paused while the screen darkens.
+        private void Restart() => SceneFade.Then(() =>
         {
             Time.timeScale = 1f;
             Checkpoint.Clear();
             ExperienceManager.RestoreLevelStart();
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-        }
+        });
 
-        private void MainMenu()
+        private void MainMenu() => SceneFade.Then(() =>
         {
             Time.timeScale = 1f;
             SceneManager.LoadScene("Main Menu");
-        }
+        });
     }
 }
